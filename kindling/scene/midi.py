@@ -170,6 +170,96 @@ def scene_to_midi(scene: Dict[str, Any], path: str) -> None:
     write_midi_file(path, tracks, tempo_bpm=tempo, sig=(num, den))
 
 
+DRUM_CHANNEL = 9
+DRUM_ROLES = ("drums", "percussion")
+MELODIC_CHANNELS = [c for c in range(16) if c != DRUM_CHANNEL]
+
+
+def is_drum_part(part: Dict[str, Any]) -> bool:
+    """A part is a drum part when its scene role says so."""
+    return str(part.get("role", "")).lower() in DRUM_ROLES
+
+
+def contract_channels(parts: List[Dict[str, Any]]) -> List[int]:
+    """Channel assignment for contract (fif-smf-1) exports, proposal D2.
+
+    Drum parts keep channel index 9. Melodic parts take melodic channels
+    in order, skipping index 9, cycling through the 15 melodic channels
+    when there are more parts than channels. The default writer's
+    ``index % 16`` assignment is not changed by this helper.
+    """
+    channels: List[int] = []
+    melodic_index = 0
+    for part in parts:
+        if is_drum_part(part):
+            channels.append(DRUM_CHANNEL)
+        else:
+            channels.append(MELODIC_CHANNELS[melodic_index % len(MELODIC_CHANNELS)])
+            melodic_index += 1
+    return channels
+
+
+def scene_tempo_map_ticks(scene: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The scene's per-bar tempo map as [{tick, bpm}] at TPQ resolution.
+
+    Ticks are computed from the scene's first meter entry, the same meter
+    the writers emit in the conductor track.
+    """
+    sig_text = scene["timeline"]["meter"][0]["sig"]
+    num, den = (int(x) for x in sig_text.split("/"))
+    beats_per_bar = num * 4.0 / den
+    result = []
+    for entry in sorted(scene["timeline"]["tempo"], key=lambda e: e["bar"]):
+        tick = int(round((entry["bar"] - 1) * beats_per_bar * TPQ))
+        result.append({"tick": tick, "bpm": float(entry["bpm"])})
+    return result
+
+
+def scene_to_midi_contract(scene: Dict[str, Any], path: str) -> None:
+    """Export the scene as a fif-smf-1 contract file.
+
+    Format 1 with a dedicated conductor track named "Tempo" carrying the
+    scene's full per-bar tempo map (0x51) and the time signature (0x58)
+    at tick 0, one named track per part, and channels remapped per
+    proposal D2 so no melodic part lands on drum channel index 9. The
+    default writer (:func:`scene_to_midi`) is untouched.
+    """
+    tempo_map = scene_tempo_map_ticks(scene)
+    sig_text = scene["timeline"]["meter"][0]["sig"]
+    num, den = (int(x) for x in sig_text.split("/"))
+    conductor = _meta("Tempo", tempo_map[0]["bpm"], (num, den))
+    for entry in tempo_map[1:]:
+        if entry["tick"] == 0:
+            continue
+        us_per_quarter = int(round(60_000_000 / entry["bpm"]))
+        conductor.append((entry["tick"],
+                          b"\xff\x51\x03" + us_per_quarter.to_bytes(3, "big")))
+    midi_tracks = [_write_track(conductor)]
+
+    parts: List[Dict[str, Any]] = [p for p in scene.get("parts", [])
+                                   if p.get("notes")]
+    melody = scene.get("melody", {})
+    if melody.get("notes"):
+        parts = parts + [{"id": "melody", "role": "melody",
+                          "notes": melody["notes"]}]
+    for part, channel in zip(parts, contract_channels(parts)):
+        name = str(part["id"]).encode("utf-8")
+        events: List[Tuple[int, bytes]] = [
+            (0, b"\xff\x03" + _write_varlen(len(name)) + name)]
+        for note in part["notes"]:
+            start = int(round(note["start_beats"] * TPQ))
+            end = start + max(1, int(round(note["duration_beats"] * TPQ)))
+            vel = int(round(note.get("velocity", 0.8) * 127))
+            pitch = note["pitch"]
+            events.append((start, bytes([0x90 | channel, pitch, vel])))
+            events.append((end, bytes([0x80 | channel, pitch, 64])))
+        midi_tracks.append(_write_track(events))
+
+    header = (b"MThd" + struct.pack(">IHHH", 6, 1, len(midi_tracks), TPQ))
+    with open(path, "wb") as fh:
+        fh.write(header + b"".join(midi_tracks))
+
+
 def _ticks_to_beats(ticks: int, tpq: int) -> float:
     return ticks / tpq
 

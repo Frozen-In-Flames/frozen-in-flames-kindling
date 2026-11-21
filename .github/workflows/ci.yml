@@ -2,7 +2,9 @@
 # Python job grounded in pyproject.toml and README.md:
 #   pyproject [project.optional-dependencies] dev = pytest>=8.0
 #   pyproject [tool.pytest.ini_options] testpaths = ["tests"], pythonpath = ["."]
-#   pyproject dependencies = numpy, pyyaml, jsonschema (installed by pip install -e .)
+#   pyproject dependencies = numpy, pyyaml, jsonschema, scipy, mido
+#   (installed by pip install -e .; scipy and mido were declared in
+#   pyproject on November 21, 2026, so no ad hoc install step remains)
 #   README: install with "pip install -e ."
 # Web job grounded in the test files themselves:
 #   tests-web/v26.test.mjs header: "Run: node tests-web/v26.test.mjs (exit 0 = all pass)"
@@ -25,12 +27,6 @@ jobs:
           python-version: "3.12"
       - name: Install package with dev extras
         run: pip install -e ".[dev]"
-      # kindling/assets/separate.py imports scipy, and
-      # tests/test_library.py imports mido, but pyproject.toml declares
-      # neither. Until the package metadata is corrected, CI installs
-      # both explicitly so the suite can run.
-      - name: Install scipy and mido (imported by the code and tests, undeclared in pyproject)
-        run: pip install scipy mido
       - name: Python suite (tests/, configured in pyproject.toml)
         run: python -m pytest
 
