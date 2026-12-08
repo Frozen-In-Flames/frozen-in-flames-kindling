@@ -84,3 +84,23 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   control and exact V26 render pins; V26 suite still 80/80; Python
   engine untouched (238/238). Measured outcomes and honest limits:
   `RELEASE-NOTES-V27.md`.
+- **V28**: Real-audio proof. The two measurements the earlier
+  versions owed, taken on the voice owner's own recorded corpus
+  instead of audio the system synthesized. The V27 calibration
+  pipeline runs unchanged on real single-word takes
+  (`tests-web/real-take.test.mjs`, 12/12): the gate accepts real
+  takes and refuses real silence, corrections fitted from real
+  takes measurably close the distance to those takes (ratios
+  ~0.93, not the synthetic suite's 0.5), aggregated offsets
+  transfer to an uncalibrated word on real audio, and the fit is
+  specific to its take. Vowel identification on real takes is
+  unreliable (2 of 5 probed words), and that is recorded as a
+  defect finding, not smoothed over. Part 7's ASR path gets its
+  instrument at last: faster-whisper plugged into the
+  TranscriptionModel seat, scoring held-out real voice clips at
+  WER 0.113 against the renderer's 1.000 on the same texts
+  (`tests/test_real_audio_intelligibility.py`, 5/5 with the
+  instrument installed, skipping cleanly without it). The
+  lyric-fidelity threshold moves from TBD to the measured standard
+  in `targets.yaml`. Full record: `docs/real-audio-measurements.md`
+  and `RELEASE-NOTES-V28.md`.

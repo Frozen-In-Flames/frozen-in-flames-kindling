@@ -2,10 +2,11 @@
 # Rule: set a numeric threshold for every row before training anything.
 # Publish them. Review them quarterly.
 # Run tools/check_targets.py to report which thresholds are still unset.
-# Status: all thresholds below are unset (TBD) as of November 2026.
-# Per the rule above, no training run begins until the owner has set a
-# numeric threshold for every row. tools/check_targets.py reports the
-# current state: 8 of 8 thresholds unset.
+# Status: as of V28 (December 2026), one threshold is set
+# (lyric_fidelity, from the real-audio measurement) and seven remain
+# unset (TBD). Per the rule above, no training run begins until the
+# owner has set a numeric threshold for every row.
+# tools/check_targets.py reports the current state.
 
 version: "1.0"
 status: draft
@@ -24,7 +25,7 @@ targets:
   - dimension: lyric_fidelity
     requirement: Every line present, in order, intelligible, aligned
     measurement: ASR word error rate on isolated vocals; alignment error
-    threshold: TBD
+    threshold: "ASR WER <= 0.25 on isolated vocals (faster-whisper base), measured per docs/real-audio-measurements.md; set in V28, where the real voice scored 0.113 and the reference renderer 1.000"
 
   - dimension: consistency
     requirement: Same singer, palette, groove, and motifs across sections

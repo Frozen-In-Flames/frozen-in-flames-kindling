@@ -1,0 +1,115 @@
+{
+ "asr_model": "faster-whisper base (int8, CPU)",
+ "clips": [
+  {
+   "id": "C1",
+   "text": "The birch canoe slid on the smooth planks.",
+   "real_wer": 0.0,
+   "real_hypothesis": "The Birch canoe slid on the smooth planks.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "S-S-S-S-S-S-S-S-S-S-S"
+  },
+  {
+   "id": "C2",
+   "text": "Glue the sheet to the dark blue background.",
+   "real_wer": 0.0,
+   "real_hypothesis": "Glue the sheet to the dark blue background.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": ""
+  },
+  {
+   "id": "C3",
+   "text": "It is easy to tell the depth of a well.",
+   "real_wer": 0.0,
+   "real_hypothesis": "It is easy to tell the depth of a well.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": ""
+  },
+  {
+   "id": "C4",
+   "text": "These days a chicken leg is a rare dish.",
+   "real_wer": 0.111,
+   "real_hypothesis": "These days the chicken leg is a rare dish.",
+   "real_wer_normalized": 0.111,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "..."
+  },
+  {
+   "id": "C5",
+   "text": "Rice is often served in round bowls.",
+   "real_wer": 0.0,
+   "real_hypothesis": "Rice is often served in round bowls.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": ""
+  },
+  {
+   "id": "C6",
+   "text": "The juice of lemons makes fine punch.",
+   "real_wer": 0.0,
+   "real_hypothesis": "The juice of lemons makes fine punch.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "Ssssssssssssssssssss"
+  },
+  {
+   "id": "C7",
+   "text": "The box was thrown beside the parked truck.",
+   "real_wer": 0.25,
+   "real_hypothesis": "The box was thrown beside the park to truck.",
+   "real_wer_normalized": 0.25,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "Shutt. Shutt. Shutt... Shutt. Shutt. Shutt. Shutt."
+  },
+  {
+   "id": "C8",
+   "text": "The hogs were fed chopped corn and garbage.",
+   "real_wer": 0.0,
+   "real_hypothesis": "The hogs were fed chopped corn and garbage.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "Blah, blah, blah, blah, blah, blah"
+  },
+  {
+   "id": "C9",
+   "text": "Four hours of steady work faced us.",
+   "real_wer": 0.0,
+   "real_hypothesis": "four hours of steady work faced us.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "..."
+  },
+  {
+   "id": "C10",
+   "text": "A large size in stockings is hard to sell.",
+   "real_wer": 0.0,
+   "real_hypothesis": "A large size in stockings is hard to sell.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": ""
+  },
+  {
+   "id": "F1",
+   "text": "Enemy spotted.",
+   "real_wer": 0.0,
+   "real_hypothesis": "Enemy spotted.",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": ""
+  },
+  {
+   "id": "F11",
+   "text": "Victory.",
+   "real_wer": 1.0,
+   "real_hypothesis": "Victory!",
+   "real_wer_normalized": 0.0,
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "Oh"
+  }
+ ],
+ "real_mean_wer": 0.113,
+ "rendered_mean_wer": 1.0
+}
