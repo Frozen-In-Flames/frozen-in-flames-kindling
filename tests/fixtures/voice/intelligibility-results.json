@@ -35,7 +35,7 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "..."
+   "rendered_hypothesis": "Shhh... Shhh..."
   },
   {
    "id": "C5",
@@ -53,7 +53,7 @@
    "real_hypothesis": "The juice of lemons makes fine punch.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Ssssssssssssssssssss"
+   "rendered_hypothesis": "C-C-P-P-C-P-C-P-C-C-P-C"
   },
   {
    "id": "C7",
@@ -62,7 +62,7 @@
    "real_hypothesis": "The box was thrown beside the park to truck.",
    "real_wer_normalized": 0.25,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Shutt. Shutt. Shutt... Shutt. Shutt. Shutt. Shutt."
+   "rendered_hypothesis": "BAM BAM BAM BAM."
   },
   {
    "id": "C8",
@@ -71,7 +71,7 @@
    "real_hypothesis": "The hogs were fed chopped corn and garbage.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Blah, blah, blah, blah, blah, blah"
+   "rendered_hypothesis": "I'm sorry."
   },
   {
    "id": "C9",
@@ -80,7 +80,7 @@
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "..."
+   "rendered_hypothesis": "Err... Err... Err... Err... Err..."
   },
   {
    "id": "C10",
