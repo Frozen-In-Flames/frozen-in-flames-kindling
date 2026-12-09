@@ -23,14 +23,14 @@
 
 import {
   VOWEL_FORMANTS, DIPHTHONG_FORMANTS,
-} from "./phonemes.js?v=8";
-import { mulberry32, freqToMidi } from "./audio.js?v=8";
-import { synthVocalNote } from "./render.js?v=8";
-import { analyzeWordSample } from "./analysis.js?v=8";
+} from "./phonemes.js?v=9";
+import { mulberry32, freqToMidi } from "./audio.js?v=9";
+import { synthVocalNote } from "./render.js?v=9";
+import { analyzeWordSample } from "./analysis.js?v=9";
 import {
   readingForWord, decideProduced, fitWordCalibration,
   applyCalibration, applyRejection,
-} from "./calibration.js?v=8";
+} from "./calibration.js?v=9";
 
 const RENDER_SR = 44100; // render.js synthesizes at this rate
 const PROBE = 0.12;

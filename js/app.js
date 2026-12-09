@@ -1,18 +1,18 @@
 // Kindling web app: upload -> analyze -> save -> compose -> render -> download.
 // All client-side. AudioContext is resumed on user gesture (iPhone safe).
 
-import { resumeAudio, decodeFile, mixdownMono, audioBufferToWavBlob, shareOrDownloadBlob } from "./audio.js?v=8";
+import { resumeAudio, decodeFile, mixdownMono, audioBufferToWavBlob, shareOrDownloadBlob } from "./audio.js?v=9";
 import {
   analyzePitch, analyzeVowelStates, analyzeTempo, analyzeProduction,
   detectOnsets, proposePreset, sufficiencyReport,
-} from "./analysis.js?v=8";
-import { saveAsset, listAssets, getAsset, renameAsset, deleteAsset, hasAsset, putRecord, putAudio } from "./library.js?v=8";
-import { buildScene, layoutSections, assignMelody, extractLyricsFromPrompt } from "./compose.js?v=8";
-import { renderSong } from "./render.js?v=8";
-import { TRACKS, newMixState, trackGain, fmtTime } from "./mixer.js?v=8";
-import { buildTargetList, calibrationSummary, clearCalibration } from "./calibration.js?v=8";
-import { solveWordCalibration } from "./calibrate.js?v=8";
-import { observedTargetsFromLabels } from "./phonemes.js?v=8";
+} from "./analysis.js?v=9";
+import { saveAsset, listAssets, getAsset, renameAsset, deleteAsset, hasAsset, putRecord, putAudio } from "./library.js?v=9";
+import { buildScene, layoutSections, assignMelody, extractLyricsFromPrompt } from "./compose.js?v=9";
+import { renderSong } from "./render.js?v=9";
+import { TRACKS, newMixState, trackGain, fmtTime } from "./mixer.js?v=9";
+import { buildTargetList, calibrationSummary, clearCalibration } from "./calibration.js?v=9";
+import { solveWordCalibration } from "./calibrate.js?v=9";
+import { observedTargetsFromLabels } from "./phonemes.js?v=9";
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,7 +32,7 @@ function showTab(name) {
 async function loadChangelog() {
   const list = $("changelog-list");
   try {
-    const res = await fetch(new URL("changelog.json?v=8", document.baseURI));
+    const res = await fetch(new URL("changelog.json?v=9", document.baseURI));
     if (!res.ok) throw new Error("unavailable");
     const data = await res.json();
     const ver = $("app-version");
