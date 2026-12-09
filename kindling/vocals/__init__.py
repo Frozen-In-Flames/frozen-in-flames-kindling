@@ -11,6 +11,12 @@ synthesis, ASR) plug into the same interfaces.
 from kindling.vocals.g2p import SUPPORTED_LANGUAGES, phonemize
 from kindling.vocals.controls import default_performance, validate_performance
 from kindling.vocals.alignment import align_line
+from kindling.vocals.phonics import (
+    formants_at,
+    is_phonics_vowel,
+    phonics_for_syllable,
+    vowel_keys,
+)
 from kindling.vocals.renderer import ReferenceVocalRenderer
 from kindling.vocals.intelligibility import (
     IntelligibilityReport,
@@ -23,6 +29,10 @@ __all__ = [
     "default_performance",
     "validate_performance",
     "align_line",
+    "formants_at",
+    "is_phonics_vowel",
+    "phonics_for_syllable",
+    "vowel_keys",
     "ReferenceVocalRenderer",
     "IntelligibilityReport",
     "word_error_rate",

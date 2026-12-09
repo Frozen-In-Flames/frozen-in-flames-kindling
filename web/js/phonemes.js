@@ -116,7 +116,7 @@ export const EXCEPTIONS = {
   are: "AA R", eye: "AY", light: "L AY T", right: "R AY T", high: "HH AY",
   though: "DH OW", thought: "TH AO T", through: "TH R UW", enough: "IH N AH F",
   laugh: "L AE F", friend: "F R EH N D", again: "AH G EH N", soul: "S OW L",
-  could: "K UH D", would: "W UH D", should: "SH UH D", know: "N OW",
+  could: "K UH D", would: "W UH D", should: "SH UH D", know: "N OW", show: "SH OW",
   own: "OW N", now: "N AW", how: "HH AW", down: "D AW N", town: "T AW N",
   brown: "B R AW N", my: "M AY", by: "B AY", why: "W AY", fly: "F L AY",
   sky: "S K AY", try: "T R AY", music: "M Y UW Z IH K", water: "W AO T ER",

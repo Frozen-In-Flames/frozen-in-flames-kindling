@@ -41,3 +41,7 @@ jobs:
         run: node tests-web/v26.test.mjs
       - name: Web calibration suite V27
         run: node tests-web/v27.test.mjs
+      - name: Web phonics suite V29
+        run: node tests-web/v29.test.mjs
+      - name: Web real-take suite (V28 fixtures, V29 identification regression)
+        run: node tests-web/real-take.test.mjs

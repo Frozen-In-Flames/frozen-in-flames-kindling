@@ -8,7 +8,7 @@
    "real_hypothesis": "The Birch canoe slid on the smooth planks.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "S-S-S-S-S-S-S-S-S-S-S"
+   "rendered_hypothesis": "G ... G ... G ..."
   },
   {
    "id": "C2",
@@ -35,7 +35,7 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Shhh... Shhh..."
+   "rendered_hypothesis": "oop oop oop oop"
   },
   {
    "id": "C5",
@@ -53,7 +53,7 @@
    "real_hypothesis": "The juice of lemons makes fine punch.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "C-C-P-P-C-P-C-P-C-C-P-C"
+   "rendered_hypothesis": "Shuffle, Shuffle, Shuffle, Shuffle, Shuffle"
   },
   {
    "id": "C7",
@@ -62,7 +62,7 @@
    "real_hypothesis": "The box was thrown beside the park to truck.",
    "real_wer_normalized": 0.25,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "BAM BAM BAM BAM."
+   "rendered_hypothesis": "So"
   },
   {
    "id": "C8",
@@ -80,7 +80,7 @@
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Err... Err... Err... Err... Err..."
+   "rendered_hypothesis": "Shoo-shoo-shoo-shoo."
   },
   {
    "id": "C10",
@@ -107,7 +107,7 @@
    "real_hypothesis": "Victory!",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Oh"
+   "rendered_hypothesis": "B-B-B-B"
   }
  ],
  "real_mean_wer": 0.113,

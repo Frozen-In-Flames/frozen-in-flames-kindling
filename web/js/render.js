@@ -3,12 +3,12 @@
 // singing model. Same seed renders the same choices. Stems are pre-preset;
 // the mix runs through the preset chain on the mix bus.
 
-import { midiToFreq, mulberry32 } from "./audio.js?v=8";
+import { midiToFreq, mulberry32 } from "./audio.js?v=9";
 import {
   CONSONANTS, VOWEL_FORMANTS, DIPHTHONG_FORMANTS, isVowel, FORMANT_CLAMP,
   warpVowelTarget, observedTargetsFromLabels, scoreFragment,
-} from "./phonemes.js?v=8";
-import { resolveNoteCalibration, calibrationSummary } from "./calibration.js?v=8";
+} from "./phonemes.js?v=9";
+import { resolveNoteCalibration, calibrationSummary } from "./calibration.js?v=9";
 
 const SR = 44100;
 

@@ -162,7 +162,7 @@ def test_vocal_render_deterministic():
 
 def test_vocal_render_is_honest_about_itself():
     out = ReferenceVocalRenderer().render_line("voice_x", _line(), {}, seed=1)
-    assert any("not an intelligible singing voice" in w
+    assert any("phonics layer" in w and "not an intelligible" in w
                for w in out["metadata"]["warnings"])
 
 

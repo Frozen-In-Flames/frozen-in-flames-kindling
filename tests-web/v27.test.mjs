@@ -6,14 +6,14 @@
 // are known exactly. End-to-end distances average the measurements of
 // three renders (different noise seeds) per variant, because a single
 // render's segmentation jitters at the ~0.02 log level.
-import { synthVocalNote } from "../web/js/render.js?v=8";
-import { mulberry32 } from "../web/js/audio.js?v=8";
-import { analyzeWordSample } from "../web/js/analysis.js?v=8";
+import { synthVocalNote } from "../web/js/render.js?v=9";
+import { mulberry32 } from "../web/js/audio.js?v=9";
+import { analyzeWordSample } from "../web/js/analysis.js?v=9";
 import {
   buildTargetList, calibrationSummary, resolveNoteCalibration,
   applyCalibration, applyRejection,
-} from "../web/js/calibration.js?v=8";
-import { solveWordCalibration } from "../web/js/calibrate.js?v=8";
+} from "../web/js/calibration.js?v=9";
+import { solveWordCalibration } from "../web/js/calibrate.js?v=9";
 
 const SR = 44100;
 let pass = 0, fail = 0;

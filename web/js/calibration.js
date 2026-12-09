@@ -45,16 +45,11 @@
 import {
   EXCEPTIONS, VOWEL_FORMANTS, DIPHTHONG_FORMANTS, CONSONANTS, isVowel,
   phonemesForWord, warpVowelTarget, wordKey,
-} from "./phonemes.js?v=8";
+} from "./phonemes.js?v=9";
+import { scoreByPhonics } from "./phonics.js?v=9";
 
 export { wordKey };
 
-const LOG_W = [1, 1, 0.5]; // F3 is estimated noisily; it advises, not rules
-function logDist(a, b) {
-  let s = 0;
-  for (let i = 0; i < 3; i++) s += LOG_W[i] * Math.pow(Math.log(a[i] / b[i]), 2);
-  return Math.sqrt(s);
-}
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const medianNum = (arr) => {
   const s = [...arr].sort((a, b) => a - b);
@@ -158,62 +153,82 @@ export function buildTargetList({ calibration, texts = [] } = {}) {
 }
 
 // ---- Vowel identification ------------------------------------------------
-// What vowel did the singer actually produce? Two ways to judge, in
-// order of trust:
-//  1. Against reference renders (the differential method): each
-//     candidate vowel is rendered in the word's own chunk context, at
-//     the sample's pitch, through the same measurement. The candidate
-//     whose MEASURED track sits closest to the sample's measured track
-//     wins. Estimator bias is shared by both sides and cancels.
-//  2. Against canonical centroids in the voice's warped space (no
-//     renderer available).
-// Every candidate is scored on BOTH track endpoints: a steady vowel
-// predicts early ~= late ~= its center, so a gliding sample prices its
-// own glide into a steady candidate's score without a special penalty
-// term; a diphthong predicts its two distinct endpoints.
+// What vowel did the singer actually produce? Judged in phonics space
+// (phonics.js, V29): each candidate is scored on the two terms that
+// make up a phoneme's formant structure, its level pattern (after one
+// global log shift is removed) and its trajectory shape, against the
+// candidate's reference render measured through the same estimator
+// when one exists (estimator bias is then shared by both sides), and
+// against its canonical warped targets when none does. V28 scored one
+// combined endpoint distance instead; on real takes that distance
+// minted exceptions over correct readings, and the terms are kept
+// separate now so the record shows which part of the structure
+// matched and which did not.
 export function scoreCandidates(measurement, observedTargets, references = null) {
-  const { early, late } = measurement.nucleus;
+  const detailed = scoreByPhonics(measurement, observedTargets, references);
   const scores = {};
-  for (const ph of Object.keys(VOWEL_FORMANTS)) {
-    const ref = references ? references[ph] : null;
-    const c = ref ? ref.median : warpVowelTarget(VOWEL_FORMANTS[ph], observedTargets);
-    scores[ph] = 0.5 * (logDist(early, c) + logDist(late, c));
-  }
-  for (const ph of Object.keys(DIPHTHONG_FORMANTS)) {
-    const ref = references ? references[ph] : null;
-    const [a, b] = DIPHTHONG_FORMANTS[ph];
-    const ca = ref ? ref.early : warpVowelTarget(a, observedTargets);
-    const cb = ref ? ref.late : warpVowelTarget(b, observedTargets);
-    scores[ph] = 0.5 * (logDist(early, ca) + logDist(late, cb));
-  }
+  for (const [ph, t] of Object.entries(detailed)) scores[ph] = t.total;
   return scores;
 }
 
-export function identifyProducedVowel(measurement, observedTargets, references = null) {
-  const scores = scoreCandidates(measurement, observedTargets, references);
-  let best = null;
-  for (const [ph, score] of Object.entries(scores)) {
-    if (!best || score < best.score) best = { ph, score };
-  }
-  return { ...best, scores };
+export function scoreCandidatesDetailed(measurement, observedTargets, references = null) {
+  return scoreByPhonics(measurement, observedTargets, references);
 }
 
-// The read vowel is the null hypothesis. Measured-space neighbors sit
-// close together (the estimator compresses), so a challenger must beat
-// the read vowel CLEARLY (score at most 85% of the incumbent's, and at
-// least 0.03 better in weighted log space) before the calibration mints
-// an exception or re-anchors the fit on it. On a near tie the take is
-// treated as the read vowel sung with this voice's offsets, which is
-// what a single ambiguous take can honestly support.
-export function decideProduced({ measurement, observedTargets, references = null, currentVowel }) {
-  const { ph, score, scores } = identifyProducedVowel(measurement, observedTargets, references);
-  if (ph === currentVowel) return { ph, score, scores, heldByMargin: false };
-  const cur = scores[currentVowel];
-  if (cur != null && !(score < cur * 0.85 && cur - score > 0.03)) {
-    return { ph: currentVowel, score: cur, scores, heldByMargin: true };
+export function identifyProducedVowel(measurement, observedTargets, references = null) {
+  const terms = scoreCandidatesDetailed(measurement, observedTargets, references);
+  const scores = {};
+  let best = null, runnerUp = null;
+  for (const [ph, t] of Object.entries(terms)) {
+    scores[ph] = t.total;
+    if (!best || t.total < best.score) { runnerUp = best; best = { ph, score: t.total }; }
+    else if (!runnerUp || t.total < runnerUp.score) runnerUp = { ph, score: t.total };
   }
-  return { ph, score, scores, heldByMargin: false };
+  return {
+    ...best, scores, terms,
+    runnerUp,
+    gap: runnerUp ? runnerUp.score - best.score : Infinity,
+  };
 }
+
+// The read vowel is the null hypothesis, and identification is a
+// classification: a winner has to be an identification, not just a
+// ranking. Two bars, both stated before the results they judge:
+//  1. Margin over the incumbent (the rule since V27): the challenger
+//     scores at most 85% of the read vowel's total, and at least 0.03
+//     better.
+//  2. Decisiveness over the field (V29): the challenger must also
+//     separate from the runner-up candidate, scoring at most
+//     DECISIVE_RATIO of the runner-up's total. Identification
+//     confidence is relative: repeated renders of one vowel through
+//     this estimator reproduce a total within a small fraction of
+//     itself, so a winner at 60% of the runner-up's error has told
+//     itself apart from the field, and one at 90% has not. The
+//     measured cases sit far from the bar on both sides: a vowel
+//     rendered by this synth and measured back wins at 0.06 of its
+//     runner-up, while every ambiguous real take in the V28 set sits
+//     at 0.86 or above (docs/real-audio-measurements.md, V29).
+// When either bar fails, the take is treated as the read vowel sung
+// with this voice's offsets, which is what a single ambiguous take
+// can honestly support.
+export const DECISIVE_RATIO = 0.6;
+
+export function decideProduced({ measurement, observedTargets, references = null, currentVowel }) {
+  const id = identifyProducedVowel(measurement, observedTargets, references);
+  const { ph, score, scores } = id;
+  if (ph === currentVowel) return { ...id, heldByMargin: false };
+  const cur = scores[currentVowel];
+  const marginOk = cur != null && score < cur * 0.85 && cur - score > 0.03;
+  const decisive = !id.runnerUp || score <= DECISIVE_RATIO * id.runnerUp.score;
+  if (cur != null && !(marginOk && decisive)) {
+    return {
+      ph: currentVowel, score: cur, scores, terms: id.terms,
+      runnerUp: id.runnerUp, gap: id.gap, heldByMargin: true,
+    };
+  }
+  return { ...id, heldByMargin: false };
+}
+
 
 // ---- The inverse fit ------------------------------------------------------
 // Solve one word from its measurement. Returns { entry, exception } or

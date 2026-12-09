@@ -1,13 +1,19 @@
 """Reference vocal renderer (Part 7).
 
 Renders one lyric line from aligned syllables with full expressive control.
-The synthesis is formant-textured and prosody-faithful: vowels are harmonic
-tones with vibrato, fricatives are shaped noise, stops are bursts, and every
-expressive control audibly changes the output. What it is NOT is an
-intelligible singing voice: true vocal synthesis needs a learned model,
-which plugs into the VocalRenderer interface later. The metadata says this
-plainly, and the intelligibility checker (intelligibility.py) will flag the
-reference output, which is the system working as intended.
+Since V29 the vowels are formed by the phonics layer
+(kindling.vocals.phonics): each target vowel is converted to its
+phoneme plus its formant structure (F1/F2/F3 targets and the
+transitions between them, including locus keys from neighbouring
+voiced consonants), and the harmonic source is shaped by that
+trajectory, so a vowel is rendered as a phoneme with a defined
+formant path instead of a static harmonic recipe. Fricatives are
+shaped noise, stops are bursts, and every expressive control audibly
+changes the output. What it is NOT is a learned singing voice: a
+learned model plugs into the VocalRenderer interface later, and the
+intelligibility checker (intelligibility.py) scores this renderer
+against the lyric-fidelity target on the record in
+docs/real-audio-measurements.md.
 """
 
 from __future__ import annotations
@@ -20,6 +26,7 @@ import numpy as np
 from kindling.interfaces import VocalRenderer as VocalRendererABC
 from kindling.vocals.controls import validate_performance
 from kindling.vocals.g2p import ARPABET_VOWELS
+from kindling.vocals.phonics import formants_at, phonics_for_syllable
 
 SAMPLE_RATE = 48000
 
@@ -32,8 +39,13 @@ def _midi_to_freq(pitch: int) -> float:
     return 440.0 * (2.0 ** ((pitch - 69) / 12.0))
 
 
+def _gauss(x: np.ndarray) -> np.ndarray:
+    return np.exp(-0.5 * x * x)
+
+
 def _vowel_tone(freq: float, dur_s: float, perf: Dict[str, Any],
-                rng: np.random.RandomState) -> np.ndarray:
+                rng: np.random.RandomState,
+                keys: List[Dict[str, Any]] = None) -> np.ndarray:
     n = max(16, int(dur_s * SAMPLE_RATE))
     t = np.arange(n) / SAMPLE_RATE
     rate_hz = perf["vibrato_rate_hz"]
@@ -43,7 +55,25 @@ def _vowel_tone(freq: float, dur_s: float, perf: Dict[str, Any],
         vib = np.zeros(n)
     phase = 2 * math.pi * np.cumsum(freq * (2.0 ** vib)) / SAMPLE_RATE
     brightness = 0.25 + 0.75 * perf["belt"]
-    tone = sum(np.sin(phase * h) / (h ** (1.6 - brightness)) for h in range(1, 9))
+    if keys:
+        # Phonics path (V29): the harmonic source is shaped by the
+        # vowel's formant trajectory. Each harmonic's gain follows its
+        # proximity to the moving F1/F2/F3 (the same weighting the web
+        # renderer's voiced source uses), so the resonances that make
+        # this vowel different from every other vowel are in the
+        # signal, travelling along the trajectory the phonics layer
+        # defined: glide, locus transitions, and all.
+        us = np.arange(n) / max(1, n - 1)
+        track = np.array([formants_at(keys, u) for u in us])  # (n, 3)
+        tone = np.zeros(n)
+        for h in range(1, 9):
+            fh = freq * h
+            w = (1.0 + 2.0 * _gauss((fh - track[:, 0]) / (track[:, 0] * 0.35))
+                 + 1.4 * _gauss((fh - track[:, 1]) / (track[:, 1] * 0.30))
+                 + 0.7 * _gauss((fh - track[:, 2]) / (track[:, 2] * 0.22)))
+            tone += np.sin(phase * h) * (w / (h ** (1.6 - brightness)))
+    else:
+        tone = sum(np.sin(phase * h) / (h ** (1.6 - brightness)) for h in range(1, 9))
     tone = tone / (np.max(np.abs(tone)) + 1e-9) * 0.8
     breath = rng.randn(n) * perf["breathiness"] * 0.35
     whisper = perf["whisper"]
@@ -88,8 +118,14 @@ def _syllable_audio(syllable: Dict[str, Any], freq: float, dur_s: float,
     parts = []
     if consonants:
         parts.append(_consonant(consonants, cons_dur, rng))
-    parts.append(_vowel_tone(freq, vowel_dur, perf, rng) if vowels
-                 else _consonant(consonants or ["HH"], vowel_dur, rng))
+    if vowels:
+        # The vowel is rendered from its phonics representation: the
+        # phoneme sequence with the nucleus converted to its formant
+        # trajectory (phonics.phonics_for_syllable).
+        keys = phonics_for_syllable(syllable)["keys"]
+        parts.append(_vowel_tone(freq, vowel_dur, perf, rng, keys or None))
+    else:
+        parts.append(_consonant(consonants or ["HH"], vowel_dur, rng))
     return np.concatenate(parts)
 
 
@@ -163,9 +199,12 @@ class ReferenceVocalRenderer(VocalRendererABC):
                 "performance": perf,
                 "syllables_rendered": rendered_syllables,
                 "warnings": [
-                    "reference renderer: prosody and expressive-control path "
-                    "only; not an intelligible singing voice. A learned vocal "
-                    "model plugs into this interface.",
+                    "reference renderer: vowels formed by the phonics layer "
+                    "(defined formant trajectories), prosody and expressive "
+                    "controls; measured ASR word error rate 1.000 against "
+                    "the 0.25 lyric-fidelity target, so not an intelligible "
+                    "singing voice yet (docs/real-audio-measurements.md). "
+                    "A learned vocal model plugs into this interface.",
                 ],
             },
         }

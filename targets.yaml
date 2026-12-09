@@ -2,10 +2,11 @@
 # Rule: set a numeric threshold for every row before training anything.
 # Publish them. Review them quarterly.
 # Run tools/check_targets.py to report which thresholds are still unset.
-# Status: as of V28 (December 2026), one threshold is set
-# (lyric_fidelity, from the real-audio measurement) and seven remain
-# unset (TBD). Per the rule above, no training run begins until the
-# owner has set a numeric threshold for every row.
+# Status: as of V29 (December 2026), one threshold is set
+# (lyric_fidelity, from the real-audio measurement; re-measured in
+# V29 on the unchanged harness, real voice 0.113, renderer 1.000)
+# and seven remain unset (TBD). Per the rule above, no training run
+# begins until the owner has set a numeric threshold for every row.
 # tools/check_targets.py reports the current state.
 
 version: "1.0"

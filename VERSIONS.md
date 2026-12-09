@@ -104,3 +104,29 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   lyric-fidelity threshold moves from TBD to the measured standard
   in `targets.yaml`. Full record: `docs/real-audio-measurements.md`
   and `RELEASE-NOTES-V28.md`.
+- **V29**: The phonics layer. The owner's diagnosis of the V28
+  numbers: form vowels before words; convert the vowels into their
+  phonics. New shared layer (`kindling/vocals/phonics.py`,
+  `web/js/phonics.js`): each target vowel becomes its phoneme plus
+  its formant structure, F1/F2/F3 targets and transitions, with
+  locus keys from neighbouring voiced consonants, one published
+  table for both stacks. The Python renderer now renders that
+  trajectory instead of a static harmonic recipe (spectral ordering
+  and glide travel pinned in `tests/test_phonics.py`). Web vowel
+  identification runs against the phonics representation: level
+  (shift-invariant) and shape (trajectory) terms scored separately
+  against reference renders, plus a decisiveness bar over the field
+  (a challenger must score at most 0.6 of the runner-up's total to
+  rewrite a reading). The V28 identification defect is closed on the
+  real takes (show OW, soul OW, cool UW, zero exceptions minted;
+  regression-pinned in `tests-web/real-take.test.mjs`, 18/18, and
+  `tests-web/v29.test.mjs`, 17/17), and the web G2P reads "show" as
+  OW, matching the Python G2P. Calibration ratios on real takes are
+  unchanged (0.930 / 0.934 / 0.935 / 1.031; the 0.5 bar stays open).
+  The V28 intelligibility harness ran unchanged: real voice 0.113,
+  rendered vocals 1.000 against the 0.25 lyric-fidelity target, not
+  met; the phonics layer gives the renderer's vowels their identity,
+  and the number records that identity alone does not make it a
+  voice. Python suite 258 passed with the ASR instrument; web v26
+  80/80, v27 31/31. Full record: `docs/real-audio-measurements.md`
+  and `RELEASE-NOTES-V29.md`.

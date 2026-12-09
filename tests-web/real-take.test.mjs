@@ -29,13 +29,13 @@
 // stays on the record.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { synthVocalNote } from "../web/js/render.js?v=8";
-import { mulberry32, freqToMidi } from "../web/js/audio.js?v=8";
-import { analyzeWordSample } from "../web/js/analysis.js?v=8";
+import { synthVocalNote } from "../web/js/render.js?v=9";
+import { mulberry32, freqToMidi } from "../web/js/audio.js?v=9";
+import { analyzeWordSample } from "../web/js/analysis.js?v=9";
 import {
   calibrationSummary, resolveNoteCalibration, readingForWord,
-} from "../web/js/calibration.js?v=8";
-import { solveWordCalibration } from "../web/js/calibrate.js?v=8";
+} from "../web/js/calibration.js?v=9";
+import { solveWordCalibration } from "../web/js/calibrate.js?v=9";
 
 const SR = 44100;
 const FIXTURES = new URL("../tests/fixtures/voice/takes/", import.meta.url);
@@ -201,14 +201,23 @@ for (const word of ["boat", "go"]) {
 }
 
 // ---------------------------------------------------------------------
-// 6. Identification record on the remaining probed words. No
-// assertion: on real list-read takes the identifier misses, and the
-// misses are findings. They are printed here and tabulated in
-// docs/real-audio-measurements.md so they stay on the record.
-for (const word of ["show", "soul", "cool"]) {
+// 6. Identification regression (V29). In V28 this section only
+// recorded: the identifier missed on all three probed words (show
+// read AW for a sung OW, soul produced EY, cool produced AW) and the
+// soul and cool misses minted exceptions over correct readings. V29
+// identification runs against the phonics representation (level and
+// shape terms, decisiveness over the field), and "show" is read OW
+// in this stack's exception dictionary as it already was in the
+// Python G2P's. Thresholds, stated before the results: all three
+// words identify as the vowel actually sung, and none of them mints
+// an exception.
+for (const [word, truth] of [["show", "OW"], ["soul", "OW"], ["cool", "UW"]]) {
   const { res } = solveReal(word);
-  record(`${word} produced vowel (ground truth in docs)`,
+  check(`${word}: produced vowel identified as ${truth}`,
+    !res.refused && res.produced?.ph === truth,
     res.refused ? `refused: ${res.refused}` : res.produced?.ph);
+  check(`${word}: no exception minted`, !res.exception,
+    res.exception ? JSON.stringify(res.exception.phonemesByChunk) : "");
 }
 
 console.log(`RESULT real-take: ${pass} passed, ${fail} failed`);

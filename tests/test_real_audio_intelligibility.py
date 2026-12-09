@@ -31,6 +31,14 @@ Thresholds, stated before the results they judge:
     WER on the control subset. A measurement that cannot fail is
     not a measurement.
 
+V29: the procedure is unchanged in every particular (same fixtures,
+same ASR, same held-out set, same controls, same thresholds). What
+changed is the renderer under test: its vowels are now formed by the
+phonics layer (kindling/vocals/phonics.py), each target vowel
+converted to its phoneme plus its F1/F2/F3 targets and transitions
+and rendered as a defined formant trajectory. The outcome is
+recorded next to V28's in docs/real-audio-measurements.md.
+
 The suite skips cleanly when no ASR is installed: the instrument is
 a measurement tool, not an engine dependency. To run it:
     pip install faster-whisper
@@ -173,7 +181,15 @@ def test_real_voice_held_out_wer(measured):
 
 
 def test_rendered_vocals_measure_unintelligible(measured):
-    """The reference renderer's gap is measured, not asserted away."""
+    """The reference renderer's gap is measured, not asserted away.
+
+    V29 included: with the phonics layer forming its vowels the
+    renderer still measures unintelligible on this instrument (mean
+    WER 1.000 against the 0.25 bar, recorded in
+    docs/real-audio-measurements.md). This assertion is the tripwire:
+    the day a renderer actually approaches the bar, it fails here
+    and forces the record to be rewritten rather than passing in
+    silence."""
     assert measured["rendered_mean_wer"] >= 0.9, measured["rendered_mean_wer"]
     assert measured["rendered_mean_wer"] > measured["real_mean_wer"]
 
