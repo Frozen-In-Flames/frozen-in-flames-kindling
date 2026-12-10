@@ -47,8 +47,10 @@ Live-performance accompaniment. Every language on day one. Mobile-native inferen
 
 One version per part of the build manual. V1 is Part 1, Product definition (this document). V2 is Part 2, Architecture, and so on through V23, the release checklist. See [VERSIONS.md](VERSIONS.md). Nothing is skipped.
 
-Quality thresholds in targets.yaml are not yet set. They are owner-set
-values, recorded as TBD, and the build rule is that no training run
+Quality thresholds in targets.yaml are owner-set values. One is set
+(lyric fidelity: ASR WER at or below 0.25 on isolated vocals, set in
+V28 and measured in docs/real-audio-measurements.md through V31); the
+rest are recorded as TBD, and the build rule is that no training run
 begins until every threshold carries a number.
 
 ### Spec

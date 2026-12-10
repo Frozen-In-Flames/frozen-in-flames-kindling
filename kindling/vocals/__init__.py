@@ -19,6 +19,7 @@ from kindling.vocals.phonics import (
 )
 from kindling.vocals.source import formant_filter, glottal_source, shaped_noise
 from kindling.vocals.renderer import ReferenceVocalRenderer
+from kindling.vocals.learned import LearnedVocalRenderer
 from kindling.vocals.intelligibility import (
     IntelligibilityReport,
     word_error_rate,
@@ -38,6 +39,7 @@ __all__ = [
     "glottal_source",
     "shaped_noise",
     "ReferenceVocalRenderer",
+    "LearnedVocalRenderer",
     "IntelligibilityReport",
     "word_error_rate",
 ]

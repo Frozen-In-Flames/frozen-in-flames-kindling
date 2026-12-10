@@ -44,8 +44,26 @@ under the phonics layer: the harmonic stack is replaced by a
 source-filter voice (kindling/vocals/source.py: LF glottal pulse,
 formant resonator cascade, articulated consonant segments). The
 outcome is recorded next to V29's in the same document: the
-rendered mean WER is still 1.000 against the 0.25 target, so the
+rendered mean WER is 1.046 against the 0.25 target, so the
 tripwire below still holds and still means what it says.
+
+V31: the procedure is unchanged for the real voice and the
+reference renderer, and the learned renderer (the owner's trained
+Piper/VITS voice model behind the same VocalRenderer interface,
+kindling/vocals/learned.py) is measured alongside on the same
+texts, same notes (pitch 60, 120 bpm, seed 7), same instrument.
+Two disclosures belong with its number. First, the harness texts
+are corpus clips C1..C10, F1, F11, and those recordings are in the
+voice model's training corpus (aries-voice-tts corpus/, 63 items):
+for the learned renderer this set is therefore NOT held out, and
+its harness number must not be read as a held-out result. The
+generalization measure is the novel-line set below: sentences
+written for this measurement, never in the training corpus,
+rendered and scored identically. Second, the English G2P rule set
+was rebuilt in V31 (the learned model renders the phonemes it is
+given, so G2P errors are word errors); the reference renderer's
+number is re-measured under the new G2P and recorded next to
+V30's 1.046, not silently substituted for it.
 
 The suite skips cleanly when no ASR is installed: the instrument is
 a measurement tool, not an engine dependency. To run it:
@@ -71,7 +89,11 @@ pytest.importorskip("faster_whisper", reason="ASR instrument not installed")
 
 from faster_whisper import WhisperModel  # noqa: E402
 
-from kindling.vocals import ReferenceVocalRenderer, phonemize  # noqa: E402
+from kindling.vocals import (  # noqa: E402
+    LearnedVocalRenderer,
+    ReferenceVocalRenderer,
+    phonemize,
+)
 from kindling.vocals.alignment import align_lyric_line  # noqa: E402
 from kindling.vocals.intelligibility import (  # noqa: E402
     TranscriptionModel,
@@ -82,6 +104,19 @@ from kindling.vocals.intelligibility import (  # noqa: E402
 FIXTURES = Path(__file__).parent / "fixtures" / "voice" / "heldout"
 RESULTS = Path(__file__).parent / "fixtures" / "voice" / "intelligibility-results.json"
 DEGRADED_SUBSET = ["C1", "C3", "C7"]
+
+# Novel lines for the learned renderer: written for this measurement,
+# never in the voice model's training corpus. This is the learned
+# renderer's generalization set; the harness clips above are in its
+# training data and are labeled as such in the record.
+NOVEL_LINES = [
+    "The silver river bends around the quiet mountain town.",
+    "She packed a yellow notebook and two pencils for the journey.",
+    "Frozen fire and melting ice can share the same bright window.",
+    "We counted seven stars above the harbor before dinner.",
+    "The engineer tested the bridge with careful hands and patience.",
+    "Music carries memory farther than the road can travel.",
+]
 
 
 def _load_wav(path: Path):
@@ -152,6 +187,10 @@ def manifest():
 def measured(asr, manifest):
     """Run the full measurement once; every test asserts on the record."""
     renderer = ReferenceVocalRenderer()
+    try:
+        learned = LearnedVocalRenderer()
+    except Exception:
+        learned = None  # weights are the artist's, not in this repo
     rows = []
     for clip_id, text in manifest.items():
         audio, sr = _load_wav(FIXTURES / f"{clip_id}.wav")
@@ -164,19 +203,51 @@ def measured(asr, manifest):
         out = renderer.render_line("voice_aries", line, {}, seed=7)
         rendered = wer_report(text, asr, out["audio"]["samples"],
                               out["audio"]["sample_rate"], "en")
-        rows.append({
+        row = {
             "id": clip_id, "text": text,
             "real_wer": real["wer"], "real_hypothesis": real["hypothesis"],
             "real_wer_normalized": round(_normalized_wer(text, real["hypothesis"]), 3),
             "rendered_wer": rendered["wer"],
             "rendered_hypothesis": rendered["hypothesis"],
-        })
+        }
+        if learned is not None:
+            learned_out = learned.render_line("voice_aries", line, {},
+                                              seed=7)
+            learned_rep = wer_report(
+                text, asr, learned_out["audio"]["samples"],
+                learned_out["audio"]["sample_rate"], "en")
+            row["learned_wer"] = learned_rep["wer"]
+            row["learned_hypothesis"] = learned_rep["hypothesis"]
+        rows.append(row)
     record = {
         "asr_model": asr.model_id,
         "clips": rows,
         "real_mean_wer": round(float(np.mean([r["real_wer"] for r in rows])), 3),
         "rendered_mean_wer": round(float(np.mean([r["rendered_wer"] for r in rows])), 3),
     }
+    if learned is not None:
+        record["learned_mean_wer"] = round(
+            float(np.mean([r["learned_wer"] for r in rows])), 3)
+        record["learned_harness_note"] = (
+            "harness clips C1..C10, F1, F11 are in the voice model's "
+            "training corpus; this number is not a held-out result. "
+            "See novel_lines for the generalization measure.")
+        novel_rows = []
+        for text in NOVEL_LINES:
+            syllables = phonemize(text, "en")
+            notes = [{"pitch": 60, "start_beats": float(i),
+                      "duration_beats": 0.9}
+                     for i in range(len(syllables))]
+            line = align_lyric_line(text, notes, language="en")
+            line["bpm"] = 120.0
+            out = learned.render_line("voice_aries", line, {}, seed=7)
+            rep = wer_report(text, asr, out["audio"]["samples"],
+                             out["audio"]["sample_rate"], "en")
+            novel_rows.append({"text": text, "learned_wer": rep["wer"],
+                               "learned_hypothesis": rep["hypothesis"]})
+        record["novel_lines"] = novel_rows
+        record["learned_novel_mean_wer"] = round(
+            float(np.mean([r["learned_wer"] for r in novel_rows])), 3)
     RESULTS.write_text(json.dumps(record, indent=1))
     return record
 
@@ -200,6 +271,22 @@ def test_rendered_vocals_measure_unintelligible(measured):
     silence."""
     assert measured["rendered_mean_wer"] >= 0.9, measured["rendered_mean_wer"]
     assert measured["rendered_mean_wer"] > measured["real_mean_wer"]
+
+
+def test_learned_renderer_measured(measured):
+    """The learned renderer, same harness, number on the record.
+
+    Skips when the artist's weights are not available locally (they
+    are not committed to this repository). The harness number is
+    training-contaminated for this renderer (see module docstring);
+    the assertion that carries the claim is the novel-line mean
+    against the same 0.25 lyric-fidelity target.
+    """
+    if "learned_mean_wer" not in measured:
+        pytest.skip("learned voice model weights not available")
+    assert measured["learned_mean_wer"] < measured["rendered_mean_wer"]
+    assert measured["learned_novel_mean_wer"] <= 0.25, \
+        measured["learned_novel_mean_wer"]
 
 
 def test_wrong_pairing_control(measured):

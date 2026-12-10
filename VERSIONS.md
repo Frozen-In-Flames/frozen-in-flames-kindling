@@ -160,3 +160,30 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   instrument; web v26 80/80, v27 31/31, v29 17/17, real-take
   18/18. Full record: `docs/real-audio-measurements.md` and
   `RELEASE-NOTES-V30.md`.
+
+- **V31**: The learned renderer. The V30 record bounded the
+  remaining gap as the formant-synthesis class distance and named
+  the learned model behind the `VocalRenderer` interface as the
+  path; V31 builds it. New `kindling/vocals/learned.py`:
+  `LearnedVocalRenderer` drives the owner's own trained Piper/VITS
+  voice model (aries-voice-tts epoch 499, fine-tuned from
+  en_US-amy-medium on his own corpus: training, not cloning;
+  weights distributed with the voice, not committed here) with
+  Kindling phonemes, stress marks, a length scale fitted to the
+  line's musical duration, and a TD-PSOLA pitch contour, because
+  the exported graph has no pitch or per-phoneme duration input.
+  The English G2P rule set is rebuilt (suffix allomorphs, digraph
+  classes, r-controlled vowels, reduction, function-word stress),
+  since the model renders the phonemes it is given and the old
+  G2P measured WER 1.298 driving it. The V28 harness ran
+  unchanged: real voice 0.113, reference renderer 1.167
+  re-measured under the new G2P (V30: 1.046), learned renderer
+  0.244 on the harness texts with the disclosure that those clips
+  are in the model's training corpus, and 0.101 on novel lines
+  never in training, meeting the 0.25 lyric-fidelity target on
+  the generalization measure. Pitch honored by PSOLA at MIDI 48
+  and 60 within about 25 cents at WER 0.067; long-note stretch
+  clamps at length scale 4.0 with the shortfall in metadata.
+  Sung timbre, belt, breathiness, whisper, and vibrato quality
+  remain UNPROVEN. Web stack and demo unchanged. Full record:
+  `docs/real-audio-measurements.md` and `RELEASE-NOTES-V31.md`.

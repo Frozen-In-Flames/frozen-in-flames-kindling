@@ -32,12 +32,35 @@ values raise instead of degrading silently.
 
 ## Reference vocal renderer
 
-`ReferenceVocalRenderer` renders one lyric line deterministically: vowels
-are harmonic tones with vibrato, fricatives are shaped noise, stops are
-bursts, and every expressive control audibly changes the output. It is
-honest about its limits in its own metadata: prosody and control path
-only, not an intelligible singing voice. A learned singing model plugs
-into the `VocalRenderer` interface.
+`ReferenceVocalRenderer` renders one lyric line deterministically with
+the V30 source-filter voice: an LF-model glottal pulse train through a
+formant resonator cascade, consonants articulated as timed segments,
+the phonics layer as the control surface. It is honest about its
+limits in its own metadata: measured rendered WER at the 1.0 floor
+against the 0.25 lyric-fidelity target, so prosody and control path
+only, not an intelligible singing voice. It stays in the repo as the
+reference implementation and the measurement control.
+
+## Learned vocal renderer (V31)
+
+`LearnedVocalRenderer` drives the voice owner's own trained Piper/VITS
+voice model (`aries-voice-tts`, fine-tuned from the Piper
+`en_US-amy-medium` base checkpoint on his own recorded corpus:
+training, not cloning) behind the same `VocalRenderer` interface.
+Kindling decides the phoneme sequence, stress marks, total line
+duration (fitted through the model's length scale), and pitch contour
+(TD-PSOLA after the model, because the graph has no pitch input); the
+model decides per-phoneme durations and renders the sound. The
+weights are the artist's and are not committed here; they load from a
+caller path, `KINDLING_VOICE_MODEL`, or a sibling `aries-voice-tts`
+checkout, and need the optional `onnxruntime` dependency
+(`pip install 'kindling[learned]'`). Measured intelligibility,
+including the training-contamination disclosure for the harness set
+and the novel-line generalization measure (mean WER 0.101 against the
+0.25 target), is recorded in `docs/real-audio-measurements.md`.
+Sung timbre, belt, breathiness, whisper, and long-note stability
+beyond the length-scale clamp remain UNPROVEN and are named as such
+in the render metadata.
 
 ## Line-level regeneration
 

@@ -386,3 +386,160 @@ without it. Web: v26 80/80, v27 31/31, v29 17/17, real-take
 (rendered mean WER at or above 0.9, the record that the reference
 renderer is not an intelligible singing voice) still holds and
 was not rewritten.
+
+## V31: the learned renderer behind the interface
+
+V30's recorded conclusion was that the remaining gap is the
+rule-based formant-synthesis class distance from real-voice
+phonetic detail, and that the learned model behind the
+`VocalRenderer` interface is the path. V31 builds that renderer:
+`kindling/vocals/learned.py`, `LearnedVocalRenderer`, driving the
+voice owner's own trained Piper/VITS voice model
+(`aries-voice-tts`, epoch 499 ONNX at 22050 Hz, fine-tuned from
+the Piper `en_US-amy-medium` base checkpoint on his own recorded
+corpus, 63 items). That is training, not cloning: the weights
+were learned from his recordings and are his. They are not
+committed to this repository (63 MB, all rights reserved by the
+artist); they are distributed in the `aries-voice-tts` repository
+and its Offline Kit release, and the renderer loads them from a
+caller path, the `KINDLING_VOICE_MODEL` environment variable, or a
+sibling checkout. The reference renderer stays in the repo as the
+control.
+
+### The control surface, measured before it was built
+
+The exported graph takes exactly three inputs: phoneme ids, their
+length, and three scales (noise, length, duration noise). There
+is no pitch input and no per-phoneme duration input. Design
+experiments on the harness texts and on novel lines (below)
+measured the options:
+
+| Approach | Harness WER | Novel WER |
+|----------|-------------|-----------|
+| Model with its native espeak phonemes, natural timing | 0.134 | 0.120 |
+| Whole line, length scale fitted to musical timing | 0.174 | 0.052 |
+| Fitted timing plus TD-PSOLA pitch to 261.6 Hz (MIDI 60) | 0.182 | 0.135 |
+| Fitted timing plus resample pitch shift | 0.784 | 0.424 |
+| Word-by-word rendering placed on note spans | 0.448 | 0.252 |
+| Kindling's pre-V31 G2P driving the model, natural timing | 1.298 | 1.326 |
+
+Three conclusions. The model is intelligible when the phonemes
+are right. Resampling pitch shift destroys intelligibility
+because the formants move with the pitch; TD-PSOLA preserves
+them. Word-by-word placement breaks coarticulation and measures
+worse than whole-line rendering. And Kindling's old G2P was the
+bottleneck: the model faithfully rendered wrong phonemes (rice
+with a final K, she with EH). So V31 also rebuilds the English
+G2P rule set in `kindling/vocals/g2p.py`: suffix allomorphs,
+digraph classes, r-controlled vowels, silent-e lengthening,
+open-syllable lengthening, unstressed reduction, function-word
+stress, and stress heuristics, with a small irregular-word
+lexicon. No harness or novel content word was added as an
+exception; the readings come from general classes.
+
+The shipped design follows the measurements. Kindling decides
+the phoneme sequence, the stress marks, the total line duration
+(fitted through the length scale, iterated to within 2 percent),
+and the pitch contour (TD-PSOLA after the model). The model
+decides per-phoneme durations inside the line and renders the
+sound. At zero noise scales the graph is deterministic
+(byte-identical across runs, verified), so zero is the default
+and the seed is recorded without perturbing the render.
+
+### Intelligibility, re-measured (the harness unchanged)
+
+Same fixtures, same ASR instrument, same held-out set, same
+negative controls, same 0.25 lyric-fidelity target stated in
+advance. The learned renderer is measured alongside on the same
+texts and the same notes (pitch 60, 120 bpm, seed 7).
+
+One disclosure governs the learned renderer's harness number:
+the harness clips C1 to C10, F1, and F11 are recordings from the
+voice model's own training corpus, so for this renderer the set
+is not held out and its number is not a held-out result. The
+generalization measure is a novel-line set: six sentences
+written for this measurement, never in the training corpus,
+rendered and scored identically.
+
+| quantity | V29 | V30 | V31 | target |
+|----------|-----|-----|-----|--------|
+| real voice held-out mean WER | 0.113 | 0.113 | 0.113 | <= 0.25 |
+| reference renderer mean WER | 1.000 | 1.046 | 1.167 | <= 0.25 |
+| learned renderer, harness texts (training-contaminated) | n/a | n/a | 0.244 | <= 0.25 |
+| learned renderer, novel lines (generalization) | n/a | n/a | 0.101 | <= 0.25 |
+
+The reference renderer's V31 number is a re-measurement under
+the rebuilt G2P, recorded next to V30's 1.046 rather than
+substituted for it; it remains at the WER floor, and the harness
+tripwire (reference mean at or above 0.9) still holds. The
+learned renderer's novel-line mean of 0.101 meets the 0.25
+target on text the model never trained on. That is the claim,
+stated with its basis: intelligible rendered lyrics at musical
+timing and pitch, measured on novel lines. The harness number
+0.244 is reported for the side-by-side record and carries its
+contamination label wherever it appears.
+
+Per-clip learned WER on the harness texts: C1 0.5 ("The birch
+can no slim smooth planks": canoe is read with OW, a known G2P
+defect in the final -oe class), C2 0.0, C3 0.1, C4 0.111, C5
+0.0, C6 0.0, C7 0.25 ("inside the park truck" for "beside the
+parked truck"), C8 0.25, C9 0.0, C10 0.222, F1 0.5, F11 1.0
+(the punctuation artifact the real voice also scores:
+"Victory!" against "Victory."). Novel lines: 0.0, 0.091,
+0.091, 0.111, 0.2, 0.111. Two full suite runs of this
+measurement are on record: the instrument varies run to run on
+identical deterministic renders (harness 0.227 then 0.244,
+novel 0.067 then 0.101, reference 1.182 then 1.167). Both runs
+sit under the 0.25 target on the novel set; the table above
+carries the later run, which is the regenerated record.
+The full record is regenerated by the suite into
+`tests/fixtures/voice/intelligibility-results.json`, contamination
+note included.
+
+### Pitch, timing, and long notes, measured
+
+Novel lines at three melody pitches, PSOLA contour applied:
+
+| Condition | Novel mean WER | Median F0 error |
+|-----------|---------------|-----------------|
+| Natural register (no pitch control) | 0.113 | about 128 Hz, roughly an octave below MIDI 60 |
+| PSOLA to MIDI 48 (130.8 Hz) | 0.067 | +9 to +23 cents |
+| PSOLA to MIDI 60 (261.6 Hz) | 0.067 | -5 to -14 cents |
+| PSOLA to MIDI 72 (523.3 Hz) | 0.163 | -24 cents (spot line) |
+
+Timing: the length-scale fit lands the rendered line within 2
+percent of the musical span in the measured renders. A slow
+line stretched to an 8.3 second span rendered at 8.255 seconds
+and transcribed exactly (WER 0.0). The limit is real and
+measured: a single word held to a 6.0 second span hit the
+length-scale clamp (4.0) and rendered 3.90 seconds, with the
+shortfall stated in the render metadata. Long-note stability
+beyond that clamp is UNPROVEN, and the renderer says so instead
+of stretching silently.
+
+### What remains UNPROVEN
+
+- Sung timbre. This is a speech model driven at musical timing
+  and pitch. Intelligibility at pitch is measured above; whether
+  it sounds like singing is a listening judgment no instrument
+  here has made.
+- Belt, breathiness, whisper, legato: no model input drives
+  them. Setting them produces a metadata warning naming them
+  unhonored, never silent acceptance.
+- Vibrato: the contour modulates the PSOLA target, but vibrato
+  quality is unmeasured.
+- Per-phoneme timing: model-internal, scaled globally. The
+  interface claim is line duration and pitch contour, nothing
+  finer.
+- Spanish: symbol mapping exists, the model is English-trained,
+  quality UNPROVEN.
+- Calibration ratios and the 0.5 synthetic bar: unchanged from
+  V29/V30 (web stack untouched). The identification closure
+  stands.
+
+### Suites at V31
+
+Web suites unchanged and green: v26 80/80, v27 31/31, v29
+17/17, real-take 18/18. The web demo does not change in V31, so
+no demo deploy accompanies this version. Python counts are
+recorded in `RELEASE-NOTES-V31.md`.

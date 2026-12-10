@@ -288,3 +288,38 @@ def test_intelligibility_report_without_asr_is_honest():
         np.zeros((48000, 2)), 48000, "hello", expected_syllables=2)
     assert report["wer"]["status"] == "no-asr-model"
     assert "proxy" in report["proxy"]["method"]
+
+
+def test_english_g2p_general_readings():
+    """V31 G2P rebuild: general letter-to-sound classes, pinned on
+    ordinary vocabulary. The learned renderer renders the phonemes
+    it is given, so a wrong reading is a wrong word."""
+    cases = {
+        "rice": ["R", "AY", "S"], "juice": ["JH", "UW", "S"],
+        "she": ["SH", "IY"], "these": ["DH", "IY", "Z"],
+        "easy": ["IY", "Z", "IY"], "chicken": ["CH", "IH", "K", "IH", "N"],
+        "garbage": ["G", "AA", "R", "B", "IH", "JH"],
+        "engineer": ["EH", "N", "JH", "IH", "N", "IH", "R"],
+        "notebook": ["N", "OW", "T", "B", "UH", "K"],
+        "mountain": ["M", "AW", "N", "T", "AH", "N"],
+        "journey": ["JH", "ER", "N", "IY"],
+        "memory": ["M", "EH", "M", "AH", "R", "IY"],
+        "victory": ["V", "IH", "K", "T", "AH", "R", "IY"],
+        "walked": ["W", "AO", "K", "T"],
+        "wanted": ["W", "AA", "N", "T", "IH", "D"],
+        "dogs": ["D", "AO", "G", "Z"],
+        "depth": ["D", "EH", "P", "TH"],
+        "above": ["AH", "B", "AH", "V"],
+        "bowls": ["B", "OW", "L", "Z"],
+        "city": ["S", "IH", "T", "IY"],
+        "phone": ["F", "OW", "N"],
+        "knight": ["N", "AY", "T"],
+    }
+    for word, expected in cases.items():
+        got = [p for syl in phonemize(word, "en")
+               for p in syl["phonemes"]]
+        assert got == expected, f"{word}: {got} != {expected}"
+    # Function words carry no stress; content words do.
+    syls = phonemize("the road can travel", "en")
+    stress = {s["word"]: s["stress"] for s in syls}
+    assert stress["the"] == 0 and stress["road"] == 1

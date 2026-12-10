@@ -15,6 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+learned = ["onnxruntime>=1.17"]
 
 [project.scripts]
 kindling = "kindling.api.cli:main"

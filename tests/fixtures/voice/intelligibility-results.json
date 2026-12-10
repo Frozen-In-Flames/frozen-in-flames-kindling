@@ -8,7 +8,9 @@
    "real_hypothesis": "The Birch canoe slid on the smooth planks.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "Oh, you're sick, and I sleep on the snowflames"
+   "rendered_hypothesis": "",
+   "learned_wer": 0.5,
+   "learned_hypothesis": "The birch can no slim smooth planks."
   },
   {
    "id": "C2",
@@ -17,7 +19,9 @@
    "real_hypothesis": "Glue the sheet to the dark blue background.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "BOOM BOOM BOOM BOOM BOOM"
+   "rendered_hypothesis": "BOOM BOOM BOOM BOOM",
+   "learned_wer": 0.0,
+   "learned_hypothesis": "Glue the sheet to the dark blue background."
   },
   {
    "id": "C3",
@@ -26,7 +30,9 @@
    "real_hypothesis": "It is easy to tell the depth of a well.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "",
+   "learned_wer": 0.1,
+   "learned_hypothesis": "It is the easy to tell the depth of a well."
   },
   {
    "id": "C4",
@@ -35,7 +41,9 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "FESTAE SO SHI-E-U-A-T-SO R-A-R-T-S"
+   "rendered_hypothesis": "V.A. C.A. L.A. C.A. D.",
+   "learned_wer": 0.111,
+   "learned_hypothesis": "These days the chicken leg is a rare dish."
   },
   {
    "id": "C5",
@@ -44,7 +52,9 @@
    "real_hypothesis": "Rice is often served in round bowls.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "R.I.C. Awesome R.I.C. R.I.C.",
+   "learned_wer": 0.0,
+   "learned_hypothesis": "Rice is often served in round bowls."
   },
   {
    "id": "C6",
@@ -53,7 +63,9 @@
    "real_hypothesis": "The juice of lemons makes fine punch.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.143,
-   "rendered_hypothesis": "I'm sorry, I'm sorry, I'm sorry, I'm sorry"
+   "rendered_hypothesis": "BUN BUN BUN BUN BUN BUN BUN BUN",
+   "learned_wer": 0.0,
+   "learned_hypothesis": "The juice of lemons makes fine punch."
   },
   {
    "id": "C7",
@@ -61,8 +73,10 @@
    "real_wer": 0.25,
    "real_hypothesis": "The box was thrown beside the park to truck.",
    "real_wer_normalized": 0.25,
-   "rendered_wer": 1.125,
-   "rendered_hypothesis": "Oooooooop, smash, throw, pay, I, Oooooooop, pay, I, Oooooooop"
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "",
+   "learned_wer": 0.25,
+   "learned_hypothesis": "The box was thrown inside the park truck."
   },
   {
    "id": "C8",
@@ -71,7 +85,9 @@
    "real_hypothesis": "The hogs were fed chopped corn and garbage.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "",
+   "learned_wer": 0.25,
+   "learned_hypothesis": "The longs for Fed chopped corn and garbage."
   },
   {
    "id": "C9",
@@ -79,8 +95,10 @@
    "real_wer": 0.0,
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.286,
-   "rendered_hypothesis": "For our souls, to go out and save it"
+   "rendered_wer": 0.857,
+   "rendered_hypothesis": "For all of her A-T Worked face",
+   "learned_wer": 0.0,
+   "learned_hypothesis": "Four hours of steady work faced us."
   },
   {
    "id": "C10",
@@ -89,7 +107,9 @@
    "real_hypothesis": "A large size in stockings is hard to sell.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "I'll see you... I'll see you... I'll see you..."
+   "rendered_hypothesis": "",
+   "learned_wer": 0.222,
+   "learned_hypothesis": "Large size and stockings is hard to sell."
   },
   {
    "id": "F1",
@@ -98,7 +118,9 @@
    "real_hypothesis": "Enemy spotted.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "",
+   "learned_wer": 0.5,
+   "learned_hypothesis": "enemy started"
   },
   {
    "id": "F11",
@@ -106,10 +128,47 @@
    "real_wer": 1.0,
    "real_hypothesis": "Victory!",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_wer": 3.0,
+   "rendered_hypothesis": "It's a furry",
+   "learned_wer": 1.0,
+   "learned_hypothesis": "Victory!"
   }
  ],
  "real_mean_wer": 0.113,
- "rendered_mean_wer": 1.046
+ "rendered_mean_wer": 1.167,
+ "learned_mean_wer": 0.244,
+ "learned_harness_note": "harness clips C1..C10, F1, F11 are in the voice model's training corpus; this number is not a held-out result. See novel_lines for the generalization measure.",
+ "novel_lines": [
+  {
+   "text": "The silver river bends around the quiet mountain town.",
+   "learned_wer": 0.0,
+   "learned_hypothesis": "The silver river bends around the quiet mountain town."
+  },
+  {
+   "text": "She packed a yellow notebook and two pencils for the journey.",
+   "learned_wer": 0.091,
+   "learned_hypothesis": "She packed yellow notebook and two pencils for the journey."
+  },
+  {
+   "text": "Frozen fire and melting ice can share the same bright window.",
+   "learned_wer": 0.091,
+   "learned_hypothesis": "Frozen, fire and melting ice can share the same bright window."
+  },
+  {
+   "text": "We counted seven stars above the harbor before dinner.",
+   "learned_wer": 0.111,
+   "learned_hypothesis": "We counted seven stars above the harbor before deer."
+  },
+  {
+   "text": "The engineer tested the bridge with careful hands and patience.",
+   "learned_wer": 0.2,
+   "learned_hypothesis": "Fentionier tested the bridge with careful hands and patience."
+  },
+  {
+   "text": "Music carries memory farther than the road can travel.",
+   "learned_wer": 0.111,
+   "learned_hypothesis": "Music carries memory farther than the world can travel."
+  }
+ ],
+ "learned_novel_mean_wer": 0.101
 }
