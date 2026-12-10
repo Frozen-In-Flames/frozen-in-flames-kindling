@@ -39,6 +39,14 @@ converted to its phoneme plus its F1/F2/F3 targets and transitions
 and rendered as a defined formant trajectory. The outcome is
 recorded next to V28's in docs/real-audio-measurements.md.
 
+V30: the procedure is unchanged again. What changed is the source
+under the phonics layer: the harmonic stack is replaced by a
+source-filter voice (kindling/vocals/source.py: LF glottal pulse,
+formant resonator cascade, articulated consonant segments). The
+outcome is recorded next to V29's in the same document: the
+rendered mean WER is still 1.000 against the 0.25 target, so the
+tripwire below still holds and still means what it says.
+
 The suite skips cleanly when no ASR is installed: the instrument is
 a measurement tool, not an engine dependency. To run it:
     pip install faster-whisper

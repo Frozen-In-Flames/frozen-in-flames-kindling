@@ -8,7 +8,7 @@
    "real_hypothesis": "The Birch canoe slid on the smooth planks.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "G ... G ... G ..."
+   "rendered_hypothesis": "Oh, you're sick, and I sleep on the snowflames"
   },
   {
    "id": "C2",
@@ -17,7 +17,7 @@
    "real_hypothesis": "Glue the sheet to the dark blue background.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "BOOM BOOM BOOM BOOM BOOM"
   },
   {
    "id": "C3",
@@ -35,7 +35,7 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "oop oop oop oop"
+   "rendered_hypothesis": "FESTAE SO SHI-E-U-A-T-SO R-A-R-T-S"
   },
   {
    "id": "C5",
@@ -52,8 +52,8 @@
    "real_wer": 0.0,
    "real_hypothesis": "The juice of lemons makes fine punch.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.0,
-   "rendered_hypothesis": "Shuffle, Shuffle, Shuffle, Shuffle, Shuffle"
+   "rendered_wer": 1.143,
+   "rendered_hypothesis": "I'm sorry, I'm sorry, I'm sorry, I'm sorry"
   },
   {
    "id": "C7",
@@ -61,8 +61,8 @@
    "real_wer": 0.25,
    "real_hypothesis": "The box was thrown beside the park to truck.",
    "real_wer_normalized": 0.25,
-   "rendered_wer": 1.0,
-   "rendered_hypothesis": "So"
+   "rendered_wer": 1.125,
+   "rendered_hypothesis": "Oooooooop, smash, throw, pay, I, Oooooooop, pay, I, Oooooooop"
   },
   {
    "id": "C8",
@@ -71,7 +71,7 @@
    "real_hypothesis": "The hogs were fed chopped corn and garbage.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "I'm sorry."
+   "rendered_hypothesis": ""
   },
   {
    "id": "C9",
@@ -79,8 +79,8 @@
    "real_wer": 0.0,
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.0,
-   "rendered_hypothesis": "Shoo-shoo-shoo-shoo."
+   "rendered_wer": 1.286,
+   "rendered_hypothesis": "For our souls, to go out and save it"
   },
   {
    "id": "C10",
@@ -89,7 +89,7 @@
    "real_hypothesis": "A large size in stockings is hard to sell.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": ""
+   "rendered_hypothesis": "I'll see you... I'll see you... I'll see you..."
   },
   {
    "id": "F1",
@@ -107,9 +107,9 @@
    "real_hypothesis": "Victory!",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "B-B-B-B"
+   "rendered_hypothesis": ""
   }
  ],
  "real_mean_wer": 0.113,
- "rendered_mean_wer": 1.0
+ "rendered_mean_wer": 1.046
 }

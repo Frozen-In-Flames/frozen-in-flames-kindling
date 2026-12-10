@@ -17,6 +17,7 @@ from kindling.vocals.phonics import (
     phonics_for_syllable,
     vowel_keys,
 )
+from kindling.vocals.source import formant_filter, glottal_source, shaped_noise
 from kindling.vocals.renderer import ReferenceVocalRenderer
 from kindling.vocals.intelligibility import (
     IntelligibilityReport,
@@ -33,6 +34,9 @@ __all__ = [
     "is_phonics_vowel",
     "phonics_for_syllable",
     "vowel_keys",
+    "formant_filter",
+    "glottal_source",
+    "shaped_noise",
     "ReferenceVocalRenderer",
     "IntelligibilityReport",
     "word_error_rate",

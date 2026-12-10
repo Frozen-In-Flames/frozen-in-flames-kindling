@@ -231,3 +231,158 @@ the increment is the phonics suite and the updated honesty pin).
 Web: v26 80/80, v27 31/31, v29 17/17, real-take 18/18. CI now runs
 the v29 and real-take suites alongside v26 and v27. Cache-bust
 tags moved to ?v=9 across the web app and suites.
+
+## V30: the voice source (December 2026)
+
+V29 closed vowel identification and gave the renderer's vowels
+their identity, and the rendered WER did not move: 1.000. V30
+starts from a diagnosis of that failure, measured on the
+renderer's own output against the owner's real takes of the same
+lines (C1 and C7, rendered exactly as the harness renders them):
+
+| measured property | real voice | V29 renderer |
+|-------------------|------------|--------------|
+| envelope dynamics (10 ms RMS p95/p50) | 6.4 / 16.2 | 1.4 / 1.2 |
+| energy below 300 Hz | 36.5% / 6.0% | 63.9% / 52.1% |
+| energy in 1 to 2 kHz | 21.2% / 33.4% | 3.9% / 4.6% |
+| spectral flatness, 2 to 8 kHz | 0.44 / 0.46 | 0.78 / 0.79 |
+
+Four defects, all in the source, none in the phonics layer:
+
+1. No temporal structure: a static harmonic stack has no
+   consonant gaps, no transients, and nearly flat dynamics, so
+   there is nothing for a listener or an ASR to segment on.
+2. Energy piled at the fundamental: eight sine harmonics at the
+   sung pitch top out near 2.1 kHz, so the upper formants the
+   phonics layer defines had almost no excitation to shape.
+3. Consonants held 14 to 16 percent of syllable time, lumped into
+   one segment before the vowel: codas never landed, and a stop
+   was a single 30 ms burst with no closure, no voicing bar, and
+   no aspiration over the voice-onset interval.
+4. No glottal source: no pulse waveform, no open and close
+   asymmetry, no cycle-synchronous aspiration. What high band
+   energy existed measured noise-flat, where a voice is
+   structured.
+
+### What V30 builds
+
+A source-filter voice (`kindling/vocals/source.py`), with the
+phonics layer kept as the control surface:
+
+* An LF-model glottal pulse train. The pulse is solved per
+  performance (Tp, Te, Ta from the belt and breathiness
+  controls): growth and return rate found by bisection so the
+  flow is non-negative, peaks once, and returns to zero each
+  period. A spectral tilt rides the source (the bare LF
+  derivative measures H1/H9 of 26.8 dB; formant synthesizers
+  carry an explicit tilt for this reason), and aspiration noise
+  is gated by the pulse's own open phase.
+* A formant resonator cascade (two-pole resonators in the Klatt
+  convention, bandwidths 90/110/140 Hz, fixed F4/F5 presence
+  resonators, one makeup gain per call from the cascade's own
+  response) with a radiation stage. Measured on a steady vowel:
+  spectral tilt -2.6 dB/octave against the real voice's -3.0 to
+  -3.9 (the same cascade measured -8.7 before the radiation
+  stage was added), and the IY F2 peak at about -18 dB under F1,
+  where V29's stack measured -28 dB.
+* Consonants as timed segments in their real positions, at
+  natural durations scaled together when a note is short: stop
+  closures (silent, or a voicing bar at gate 0.22 on voiced
+  stops), place-shaped bursts, aspiration through the tract
+  posture of the coming vowel, fricatives as spectrally shaped
+  noise with glottal voicing mixed into the voiced ones,
+  affricates as closure plus frication, nasals as murmur,
+  liquids and glides as formant transitions, codas after the
+  vowel where they belong. Stress is amplitude structure:
+  unstressed nuclei sit at gate 0.55 against 1.0 stressed.
+
+The source's properties are pinned in tests/test_source.py (12
+tests: pulse periodicity 0.909 at the pitch lag against a 0.8
+bar, pulse sharpness over a sine, closure silence, burst and
+fricative high-band shares, the voicing bar, the coda closure
+window, the F2 depth bar).
+
+### The same measurements, after the source change
+
+| measured property | real voice | V29 | V30 |
+|-------------------|------------|-----|-----|
+| envelope dynamics, C1 / C7 | 6.4 / 16.2 | 1.4 / 1.2 | 2.8 / 2.2 |
+| energy below 300 Hz, C1 / C7 | 36.5% / 6.0% | 63.9% / 52.1% | 17.4% / 26.7% |
+| energy in 1 to 2 kHz, C1 / C7 | 21.2% / 33.4% | 3.9% / 4.6% | 9.4% / 10.0% |
+| spectral flatness 2 to 8 kHz, C1 / C7 | 0.44 / 0.46 | 0.78 / 0.79 | 0.16 / 0.18 |
+
+Every diagnosed source defect moved the right way. Two honest
+qualifications: the renders now carry more 4 to 8 kHz energy
+than the fixtures do (the owner's takes are band-limited
+recordings; the share is frication, and it is not a target to
+match), and the line dynamics, while doubled, remain flatter
+than the real voice's.
+
+### Intelligibility, re-measured (the harness unchanged)
+
+Same fixtures, same ASR instrument (faster-whisper base, local
+copy), same held-out set, same negative controls, same 0.25
+lyric-fidelity target stated in advance:
+
+| quantity | V28 | V29 | V30 | target |
+|----------|-----|-----|-----|--------|
+| real voice held-out mean WER | 0.113 | 0.113 | 0.113 | <= 0.25 |
+| rendered vocals mean WER | 1.000 | 1.000 | 1.046 | <= 0.25 |
+
+The target is not met. Per-clip rendered WER is 1.0 on nine of
+twelve clips and above 1.0 on three (C6 1.143, C7 1.125, C9
+1.286); the mean above 1.0 is insertion error, because the ASR
+now produces more words than the line contains. No held-out line
+recovered. The full per-clip record is regenerated by the suite
+into tests/fixtures/voice/intelligibility-results.json;
+hypotheses vary slightly between runs (a V28-documented property
+of the instrument on this audio), and the WER floor does not.
+
+What changed is the character of the failure, for the third time.
+V28's hypotheses were fricative strings. V29's were isolated
+fragments. V30's are fluent, word-shaped hallucinations with the
+right syllable counts and occasional near-miss content: C1 hears
+"Oh, you're sick, and I sleep on the snowflames" (the slid /
+smooth / planks region is in there, wrong), C7 hears "smash,
+throw" inside its output for "The box was thrown beside the
+parked truck", C9 hears a grammatical sentence for "Four hours
+of steady work faced us". Isolated words show the same shape:
+"sheet" is heard as "shoot" (the consonants land, the front
+vowel reads as back), "boat", "show", "soul", and "house" all
+read as "Oh". The instrument now hears a voice singing
+something; it does not hear the words.
+
+A control bounds the interpretation. The web demo's independent
+formant synth (a separate implementation, segment-articulated
+since V26) was rendered through the same instrument on the same
+terms: "sheet" transcribed empty and C1 as "BEEP BEEP BEEP BEEP
+BEEP BEEP BEEP". The V30 renderer is ahead of the independent
+implementation on every line, and both sit at the same WER
+floor. The remaining gap is therefore not one more missing
+component in the source: it is the distance between rule-based
+formant synthesis (whose formant bandwidths, coarticulation
+depth, and spectral fine structure are approximations) and the
+phonetic detail ASR models learned from real voices, at a sung
+pitch and a slow syllable rate that are themselves far from the
+instrument's training distribution. That is the gap a learned
+model behind the VocalRenderer interface exists to close, and
+the renderer's metadata warning states the measured 1.046
+plainly.
+
+### Calibration, unchanged
+
+V30 does not touch the web stack, so the identification and
+calibration measurements of section V29 stand as recorded:
+identification closed on all seven real takes, calibration
+ratios 0.930 / 0.934 / 0.935 / 1.031, the 0.5 synthetic bar
+still open. The web suites re-ran green at V30 (below).
+
+### Suites at V30
+
+Python 270 passed with the ASR instrument installed (258 at V29;
+the increment is the 12 source tests), 265 passed and 1 skipped
+without it. Web: v26 80/80, v27 31/31, v29 17/17, real-take
+18/18, all unchanged. The intelligibility harness's own tripwire
+(rendered mean WER at or above 0.9, the record that the reference
+renderer is not an intelligible singing voice) still holds and
+was not rewritten.

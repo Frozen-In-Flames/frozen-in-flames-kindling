@@ -130,3 +130,33 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   voice. Python suite 258 passed with the ASR instrument; web v26
   80/80, v27 31/31. Full record: `docs/real-audio-measurements.md`
   and `RELEASE-NOTES-V29.md`.
+- **V30**: The voice source. The V29 record left the rendered
+  WER at 1.000 with the gap isolated to the renderer's sound
+  source; V30 measures that gap first (flat envelope dynamics,
+  energy piled at the fundamental, consonants lumped pre-vowel
+  at 14 to 16 percent of syllable time, no glottal source) and
+  then replaces the source. New `kindling/vocals/source.py`: an
+  LF-model glottal pulse train solved per performance (bisection
+  on the flow-balance conditions), with a phonation spectral
+  tilt and cycle-synchronous aspiration, through a time-varying
+  formant resonator cascade (Klatt convention, fixed F4/F5
+  presence resonators, radiation stage). The renderer articulates
+  consonants as timed segments in position (closures, voicing
+  bars, place-shaped bursts, voice-onset aspiration, shaped
+  frication, nasal murmur, liquid and glide transitions, codas
+  after the vowel) with stress as amplitude structure. The
+  phonics layer is unchanged and remains the control surface.
+  Source properties pinned in `tests/test_source.py` (12 tests).
+  The V28 intelligibility harness ran unchanged: real voice
+  0.113, rendered vocals 1.046 against the 0.25 lyric-fidelity
+  target, not met; every held-out clip at or above 1.0, the
+  excess over 1.0 being insertion error in fluent word-shaped
+  hypotheses. A control render through the web demo's
+  independent formant synth scored the same floor (silence and
+  "BEEP" strings), bounding the gap as the formant-synthesis
+  class distance from ASR's phonetic detail, not a missing
+  component. Calibration and identification untouched (web stack
+  unchanged, suites green). Python suite 270 passed with the ASR
+  instrument; web v26 80/80, v27 31/31, v29 17/17, real-take
+  18/18. Full record: `docs/real-audio-measurements.md` and
+  `RELEASE-NOTES-V30.md`.
