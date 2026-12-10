@@ -49,7 +49,7 @@ One version per part of the build manual. V1 is Part 1, Product definition (this
 
 Quality thresholds in targets.yaml are owner-set values. One is set
 (lyric fidelity: ASR WER at or below 0.25 on isolated vocals, set in
-V28 and measured in docs/real-audio-measurements.md through V31); the
+V28 and measured in docs/real-audio-measurements.md through V32); the
 rest are recorded as TBD, and the build rule is that no training run
 begins until every threshold carries a number.
 

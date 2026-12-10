@@ -9,8 +9,8 @@
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
    "rendered_hypothesis": "",
-   "learned_wer": 0.5,
-   "learned_hypothesis": "The birch can no slim smooth planks."
+   "learned_wer": 0.375,
+   "learned_hypothesis": "The birch can no slid in the smooth planks."
   },
   {
    "id": "C2",
@@ -41,7 +41,7 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "V.A. C.A. L.A. C.A. D.",
+   "rendered_hypothesis": "He's a... A... A...",
    "learned_wer": 0.111,
    "learned_hypothesis": "These days the chicken leg is a rare dish."
   },
@@ -52,7 +52,7 @@
    "real_hypothesis": "Rice is often served in round bowls.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "R.I.C. Awesome R.I.C. R.I.C.",
+   "rendered_hypothesis": "I see all the uncertainty around us",
    "learned_wer": 0.0,
    "learned_hypothesis": "Rice is often served in round bowls."
   },
@@ -62,8 +62,8 @@
    "real_wer": 0.0,
    "real_hypothesis": "The juice of lemons makes fine punch.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.143,
-   "rendered_hypothesis": "BUN BUN BUN BUN BUN BUN BUN BUN",
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "",
    "learned_wer": 0.0,
    "learned_hypothesis": "The juice of lemons makes fine punch."
   },
@@ -76,7 +76,7 @@
    "rendered_wer": 1.0,
    "rendered_hypothesis": "",
    "learned_wer": 0.25,
-   "learned_hypothesis": "The box was thrown inside the park truck."
+   "learned_hypothesis": "The box was thrown inside the parts truck."
   },
   {
    "id": "C8",
@@ -86,8 +86,8 @@
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
    "rendered_hypothesis": "",
-   "learned_wer": 0.25,
-   "learned_hypothesis": "The longs for Fed chopped corn and garbage."
+   "learned_wer": 0.125,
+   "learned_hypothesis": "The Hongs were fed chopped corn and garbage."
   },
   {
    "id": "C9",
@@ -95,8 +95,8 @@
    "real_wer": 0.0,
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 0.857,
-   "rendered_hypothesis": "For all of her A-T Worked face",
+   "rendered_wer": 1.0,
+   "rendered_hypothesis": "4-0-0-0-0-0-0-0-0-0-0-0-0-0",
    "learned_wer": 0.0,
    "learned_hypothesis": "Four hours of steady work faced us."
   },
@@ -108,8 +108,8 @@
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
    "rendered_hypothesis": "",
-   "learned_wer": 0.222,
-   "learned_hypothesis": "Large size and stockings is hard to sell."
+   "learned_wer": 0.0,
+   "learned_hypothesis": "A large size in stockings is hard to sell."
   },
   {
    "id": "F1",
@@ -120,7 +120,7 @@
    "rendered_wer": 1.0,
    "rendered_hypothesis": "",
    "learned_wer": 0.5,
-   "learned_hypothesis": "enemy started"
+   "learned_hypothesis": "Enemy started!"
   },
   {
    "id": "F11",
@@ -136,7 +136,7 @@
  ],
  "real_mean_wer": 0.113,
  "rendered_mean_wer": 1.167,
- "learned_mean_wer": 0.244,
+ "learned_mean_wer": 0.205,
  "learned_harness_note": "harness clips C1..C10, F1, F11 are in the voice model's training corpus; this number is not a held-out result. See novel_lines for the generalization measure.",
  "novel_lines": [
   {
@@ -156,8 +156,8 @@
   },
   {
    "text": "We counted seven stars above the harbor before dinner.",
-   "learned_wer": 0.111,
-   "learned_hypothesis": "We counted seven stars above the harbor before deer."
+   "learned_wer": 0.0,
+   "learned_hypothesis": "We counted seven stars above the harbor before dinner."
   },
   {
    "text": "The engineer tested the bridge with careful hands and patience.",
@@ -170,5 +170,5 @@
    "learned_hypothesis": "Music carries memory farther than the world can travel."
   }
  ],
- "learned_novel_mean_wer": 0.101
+ "learned_novel_mean_wer": 0.082
 }

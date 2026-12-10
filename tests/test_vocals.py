@@ -79,6 +79,33 @@ def test_spanish_aguda():
     assert any("O" in s["phonemes"] for s in stressed)
 
 
+def test_spanish_palatal_nasal_and_digraph_syllables():
+    # V32: the n-tilde was dropped and the syllable cut split the
+    # ch digraph (moc-hi-la). Both are pinned now.
+    syls = phonemize("niña", "es")
+    assert "NY" in flat(syls)
+    syls = phonemize("mochila", "es")
+    assert [s["graphemes"] for s in syls] == ["mo", "chi", "la"]
+    assert "CH" in flat(syls)
+    syls = phonemize("estrellas", "es")
+    assert [s["graphemes"] for s in syls] == ["es", "tre", "llas"]
+
+
+def test_spanish_gu_glide_and_function_word_stress():
+    # gu before a/o keeps its glide; before e/i the u is silent.
+    assert flat(phonemize("guarda", "es"))[:3] == ["G", "W", "A"]
+    assert "W" not in flat(phonemize("guerra", "es"))
+    # Articles and prepositions carry no primary stress, and
+    # syllables carry word boundaries like the English G2P.
+    syls = phonemize("la música en el camino", "es")
+    by_word = {}
+    for syl in syls:
+        by_word.setdefault(syl["word"], []).append(syl)
+    for word in ("la", "en", "el"):
+        assert all(s["stress"] == 0 for s in by_word[word])
+    assert by_word["música"][0]["word_index"] == 1
+
+
 def test_supported_languages_explicit():
     assert set(SUPPORTED_LANGUAGES) == {"en", "es"}
     assert isinstance(SUPPORTED_LANGUAGES["en"], EnglishG2P)

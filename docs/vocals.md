@@ -41,7 +41,7 @@ against the 0.25 lyric-fidelity target, so prosody and control path
 only, not an intelligible singing voice. It stays in the repo as the
 reference implementation and the measurement control.
 
-## Learned vocal renderer (V31)
+## Learned vocal renderer (V31, sung expression V32)
 
 `LearnedVocalRenderer` drives the voice owner's own trained Piper/VITS
 voice model (`aries-voice-tts`, fine-tuned from the Piper
@@ -56,11 +56,23 @@ caller path, `KINDLING_VOICE_MODEL`, or a sibling `aries-voice-tts`
 checkout, and need the optional `onnxruntime` dependency
 (`pip install 'kindling[learned]'`). Measured intelligibility,
 including the training-contamination disclosure for the harness set
-and the novel-line generalization measure (mean WER 0.101 against the
-0.25 target), is recorded in `docs/real-audio-measurements.md`.
-Sung timbre, belt, breathiness, whisper, and long-note stability
-beyond the length-scale clamp remain UNPROVEN and are named as such
-in the render metadata.
+and the novel-line generalization measure (mean WER 0.082 against the
+0.25 target at V32), is recorded in
+`docs/real-audio-measurements.md`.
+
+The graph has no input for belt, breathiness, whisper, or legato,
+so V32 implements them as measured post-model transforms
+(`kindling/vocals/sung.py`): belt is a presence shelf plus envelope
+compression, breathiness is envelope-gated aspiration relative to
+the model's own baseline, whisper is cepstral-envelope resynthesis
+(formant envelope kept, voicing removed), legato glides the pitch
+contour between notes, and vibrato has a delayed per-note onset.
+Held notes past the length-scale clamp stretch the steady vowel by
+TD-PSOLA grain repetition. Every control extreme stays under the
+0.25 WER target on novel lines. Sung timbre as a listening judgment
+and Spanish quality (measured mean WER 0.928; the model was trained
+on an English corpus) remain UNPROVEN and are named as such in the
+render metadata.
 
 ## Line-level regeneration
 

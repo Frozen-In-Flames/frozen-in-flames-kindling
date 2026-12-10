@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 ARPABET_VOWELS = {"IY", "IH", "EY", "EH", "AE", "AA", "AO", "OW", "UW", "UH",
                   "AH", "AY", "AW", "OY", "ER", "AX"}
@@ -874,18 +874,54 @@ class EnglishG2P(Phonemizer):
 
 
 # ---------------------------------------------------------------- Spanish
+# V32 fixes, measured against the learned renderer: n-tilde was
+# dropped entirely (nina for the word with the palatal nasal), the
+# syllable cut split the ch/ll/rr digraphs (moc-hi-la), gu ate its
+# glide before a/o (guarda read without the w), and articles and
+# prepositions carried primary stress. Each is pinned in
+# tests/test_vocals.py.
 _ES_SINGLE = {
     "a": ["A"], "b": ["B"], "c": ["K"], "d": ["D"], "e": ["E"], "f": ["F"],
     "g": ["G"], "h": [], "i": ["I"], "j": ["X"], "k": ["K"], "l": ["L"],
-    "m": ["M"], "n": ["N"], "o": ["O"], "p": ["P"], "q": ["K"], "r": ["R"],
-    "s": ["S"], "t": ["T"], "u": ["U"], "v": ["B"], "w": ["W"], "x": ["K", "S"],
+    "m": ["M"], "n": ["N"], "ñ": ["NY"], "o": ["O"], "p": ["P"],
+    "q": ["K"], "r": ["R"],
+    "s": ["S"], "t": ["T"], "u": ["U"], "ü": ["W"], "v": ["B"],
+    "w": ["W"], "x": ["K", "S"],
     "y": ["Y"], "z": ["S"],
 }
-_ES_DIGRAPHS = [("ch", ["CH"]), ("ll", ["Y"]), ("rr", ["RR"]), ("qu", ["K"]), ("gu", ["G"])]
+_ES_DIGRAPHS = [("ch", ["CH"]), ("ll", ["Y"]), ("rr", ["RR"]), ("qu", ["K"])]
 _ES_VOWELS = set("aeiou")
 _ES_DIPHTHONGS = {"ia", "ie", "io", "iu", "ua", "ue", "ui", "uo", "ai", "au",
                   "ei", "eu", "oi", "ou"}
-_ACCENT_STRIP = str.maketrans("áéíóúü", "aeiouu")
+# Keep the diaeresis: it marks a pronounced glide (gue with u-umlaut
+# is G W E, plain gue is G E), so it must survive accent stripping.
+_ACCENT_STRIP = str.maketrans("áéíóú", "aeiou")
+# Articles, prepositions, and clitics carry no primary stress.
+_ES_UNSTRESSED = {
+    "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "en",
+    "que", "y", "a", "con", "por", "para", "su", "mi", "tu", "al",
+    "del", "lo", "le", "les", "me", "te", "se", "nos", "o", "e", "u",
+}
+# Two-consonant onsets that stay together at a syllable boundary.
+_ES_ONSET_CLUSTERS = {
+    "pr", "pl", "br", "bl", "tr", "dr", "cr", "cl", "gr", "gl",
+    "fr", "fl",
+}
+
+
+def _es_consonant_units(text: str) -> List[Tuple[int, int]]:
+    """Split a consonant span into units; digraphs are one unit."""
+    units = []
+    i = 0
+    while i < len(text):
+        pair = text[i:i + 2]
+        if pair in ("ch", "ll", "rr", "qu", "gu"):
+            units.append((i, i + 2))
+            i += 2
+        else:
+            units.append((i, i + 1))
+            i += 1
+    return units
 
 
 def _es_syllabify(word: str) -> List[Dict]:
@@ -911,9 +947,21 @@ def _es_syllabify(word: str) -> List[Dict]:
     prev_end = 0
     for n_i, (ns, ne) in enumerate(nuclei):
         next_ns = nuclei[n_i + 1][0] if n_i + 1 < len(nuclei) else len(chars)
-        between = next_ns - ne
-        # consonants between nuclei: all but the last start the next syllable
-        cut = ne + max(0, between - 1)
+        if n_i + 1 < len(nuclei):
+            # Consonant units between nuclei (digraphs count once):
+            # the last unit starts the next syllable, plus the unit
+            # before it when the two form a valid onset cluster.
+            span = plain[ne:next_ns]
+            units = _es_consonant_units(span)
+            if not units:
+                cut = ne
+            elif len(units) >= 2 and span[units[-2][0]:units[-1][1]] \
+                    in _ES_ONSET_CLUSTERS:
+                cut = ne + units[-2][0]
+            else:
+                cut = ne + units[-1][0]
+        else:
+            cut = len(chars)
         syllables.append({"start": prev_end, "end": cut})
         prev_end = cut
     if prev_end < len(chars) and syllables:
@@ -925,6 +973,16 @@ def _es_syllabify(word: str) -> List[Dict]:
         phones: List[str] = []
         j = 0
         while j < len(chunk):
+            # gu: the u is silent before e/i (guerra) and a glide
+            # before a/o (guarda); u-umlaut is always the glide and
+            # is handled as a single letter below.
+            if chunk.startswith("gu", j):
+                nxt = chunk[j + 2] if j + 2 < len(chunk) else ""
+                phones.append("G")
+                if nxt in "ao":
+                    phones.append("W")
+                j += 2
+                continue
             matched = False
             for grapheme, ph in _ES_DIGRAPHS:
                 if chunk.startswith(grapheme, j):
@@ -945,7 +1003,12 @@ def _es_syllabify(word: str) -> List[Dict]:
             j += 1
         result.append({"graphemes": chunk, "phonemes": phones, "stress": 0,
                        "_span": (syl["start"], syl["end"])})
-    # stress: explicit accent, else penultimate if ends in vowel/n/s, else final
+    # stress: function words carry none; else explicit accent, else
+    # penultimate if ends in vowel/n/s, else final
+    if plain in _ES_UNSTRESSED:
+        for syl in result:
+            del syl["_span"]
+        return result
     stressed = None
     for k, ch in enumerate(word):
         if ch in "áéíóú":
@@ -978,8 +1041,18 @@ class SpanishG2P(Phonemizer):
 
     def phonemize(self, text: str) -> List[Dict]:
         out = []
-        for word in re.findall(r"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+", text.lower()):
-            out.extend(_es_syllabify(word))
+        for word_index, word in enumerate(
+                re.findall(r"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+", text.lower())):
+            if word == "y":
+                # The conjunction is a vowel, and unstressed.
+                syllables = [{"graphemes": "y", "phonemes": ["I"],
+                              "stress": 0}]
+            else:
+                syllables = _es_syllabify(word)
+            for syl in syllables:
+                syl["word"] = word
+                syl["word_index"] = word_index
+                out.append(syl)
         return out
 
 

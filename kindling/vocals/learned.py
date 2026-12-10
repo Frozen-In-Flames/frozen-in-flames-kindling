@@ -37,17 +37,20 @@ V31 section):
   Non-zero noise scales make the graph stochastic in a way the seed
   cannot control; the metadata says so when they are used.
 * What this is not: a singing model. It is a speech model driven at
-  musical timing and pitch. Belt, breathiness, whisper, and legato
-  have no input to drive and are reported as unhonored when set.
-  Long-note stability, vibrato quality, and sung timbre at pitch are
-  UNPROVEN beyond the measurements in the V31 record.
+  musical timing and pitch. V32 works the V31 UNPROVEN list from
+  the control surface that exists (kindling/vocals/sung.py): belt,
+  breathiness, and whisper are measured post-model transforms,
+  legato glides the pitch contour between notes, vibrato has a
+  delayed per-note onset, and a held note past the length-scale
+  clamp is extended by TD-PSOLA stretch of its steady
+  vowel. Sung timbre as a listening judgment, per-phoneme timing,
+  and Spanish quality remain open in the V32 record.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import re
 from pathlib import Path
@@ -57,6 +60,13 @@ import numpy as np
 
 from kindling.interfaces import VocalRenderer as VocalRendererABC
 from kindling.vocals.controls import validate_performance
+from kindling.vocals.sung import (
+    belt_transform,
+    breathiness_transform,
+    build_pitch_contour,
+    extend_sustain,
+    whisper_transform,
+)
 
 MODEL_SAMPLE_RATE = 22050
 OUTPUT_SAMPLE_RATE = 48000
@@ -106,12 +116,18 @@ def syllable_symbols(syllable: Dict[str, Any]) -> List[str]:
     phones = list(syllable.get("phonemes", []))
     stress = syllable.get("stress", 0)
     out: List[str] = []
+    stress_marked = False
     for idx, ph in enumerate(phones):
         if ph in _VOWEL_SYMBOLS or ph in ("AH", "ER"):
-            if stress == 1:
-                out.append("ˈ")
-            elif stress == 2:
-                out.append("ˌ")
+            # One stress mark per syllable, before its first vowel:
+            # a diphthong syllable (Spanish "sie", "puer") carries
+            # two vowel phonemes and must not be marked twice.
+            if not stress_marked:
+                if stress == 1:
+                    out.append("ˈ")
+                elif stress == 2:
+                    out.append("ˌ")
+                stress_marked = True
             if ph == "AH":
                 out.append("ʌ" if stress else "ə")
             elif ph == "ER":
@@ -452,25 +468,31 @@ class LearnedVocalRenderer(VocalRendererABC):
             audio = self._synthesize(symbols, length_scale)
         rendered_s = len(audio) / MODEL_SAMPLE_RATE
 
+        # Long notes (V32): past the length-scale clamp the model
+        # cannot stretch further, so the steady vowel is extended
+        # by TD-PSOLA grain stretch inside the vowel, keeping
+        # onset and coda. If no steady segment exists, the
+        # shortfall is reported, never faked.
+        sustain_info = None
+        if rendered_s < target_s * 0.85:
+            audio, sustain_info = extend_sustain(
+                audio, MODEL_SAMPLE_RATE, target_s - rendered_s,
+                _f0_track)
+            rendered_s = len(audio) / MODEL_SAMPLE_RATE
+
         warnings: List[str] = []
         if abs(rendered_s - target_s) / target_s > 0.15:
             warnings.append(
                 f"line duration {rendered_s:.2f}s against musical "
                 f"target {target_s:.2f}s: the length scale hit its "
-                f"usable range")
+                f"usable range"
+                + ("" if sustain_info else
+                   " and no steady vowel segment could be stretched"))
         if self.noise_scale or self.noise_w_scale:
             warnings.append(
                 "non-zero noise scales: the model graph is stochastic "
                 "and the seed does not control it, so this render is "
                 "not reproducible")
-        for control in ("breathiness", "belt", "whisper",
-                        "phrasing_legato"):
-            default = {"breathiness": 0.15, "belt": 0.0, "whisper": 0.0,
-                       "phrasing_legato": 0.7}[control]
-            if perf[control] != default:
-                warnings.append(
-                    f"{control}={perf[control]} is not honored by the "
-                    f"learned speech model (no input drives it)")
 
         # Pitch: melody contour by PSOLA after the model, or natural.
         pitches = [note["pitch"] for e in entries for note in e["notes"]]
@@ -484,28 +506,44 @@ class LearnedVocalRenderer(VocalRendererABC):
                          + note["duration_beats"] - start_beat) * beat_s,
                         _midi_to_freq(note["pitch"])))
 
-            def target_hz(t: float) -> float:
-                # Map render time onto musical time proportionally, so
-                # a fitted line still tracks the melody's shape.
-                musical_t = t * (target_s / rendered_s) if rendered_s else t
-                freq = note_spans[-1][2]
-                for span_start, span_end, span_freq in note_spans:
-                    if span_start <= musical_t < span_end:
-                        freq = span_freq
-                        break
-                if perf["vibrato_rate_hz"] > 0:
-                    ramp = min(1.0, max(0.0, (t - 0.06) / 0.12))
-                    cents = (math.sin(2 * math.pi
-                                      * perf["vibrato_rate_hz"] * t)
-                             * perf["vibrato_depth_cents"] * ramp)
-                    freq *= 2.0 ** (cents / 1200.0)
-                return freq
-
+            # Legato glide between note targets and delayed-onset
+            # per-note vibrato (V32, kindling/vocals/sung.py).
+            target_hz = build_pitch_contour(
+                note_spans, target_s, rendered_s,
+                legato=perf["phrasing_legato"],
+                vibrato_rate_hz=perf["vibrato_rate_hz"],
+                vibrato_depth_cents=perf["vibrato_depth_cents"])
             audio = psola_pitch(audio, MODEL_SAMPLE_RATE, target_hz)
         elif pitches:
             warnings.append(
                 "pitch_mode='natural': the melody pitch is not honored; "
                 "the model speaks in its own register")
+
+        # Expression transforms (V32): the graph has no input for
+        # belt, breathiness, or whisper, so each is a measured
+        # post-model transformation (sung.py), applied in the order
+        # belt, breathiness, whisper so whisper unvoices the rest.
+        # Breathiness is relative to its default, which is the
+        # model's own aspiration baseline.
+        expression: Dict[str, Any] = {}
+        if perf["belt"] > 0:
+            audio = belt_transform(audio, MODEL_SAMPLE_RATE,
+                                   perf["belt"])
+            expression["belt"] = perf["belt"]
+        breath_delta = perf["breathiness"] - 0.15
+        if breath_delta != 0:
+            amount = (breath_delta / 0.85 if breath_delta > 0
+                      else breath_delta / 0.15)
+            audio = breathiness_transform(audio, MODEL_SAMPLE_RATE,
+                                          amount, seed=seed)
+            expression["breathiness"] = perf["breathiness"]
+        if perf["whisper"] > 0:
+            audio = whisper_transform(audio, MODEL_SAMPLE_RATE,
+                                      perf["whisper"], seed=seed)
+            expression["whisper"] = perf["whisper"]
+        expression["phrasing_legato"] = perf["phrasing_legato"]
+        expression["vibrato_rate_hz"] = perf["vibrato_rate_hz"]
+        expression["vibrato_depth_cents"] = perf["vibrato_depth_cents"]
 
         audio = audio * (0.4 + 0.6 * perf["dynamics"])
         if perf["doubles"]:
@@ -561,12 +599,17 @@ class LearnedVocalRenderer(VocalRendererABC):
                 "rendered_duration_s": round(float(rendered_s), 3),
                 "pitch_mode": self.pitch_mode,
                 "requested_pitches": pitches,
+                "expression": expression,
+                "sustain_extension": sustain_info,
                 "warnings": warnings + [
                     "learned speech model driven at musical timing and "
-                    "pitch: intelligibility is measured in "
-                    "docs/real-audio-measurements.md (V31); sung "
-                    "timbre, belt, and long-note stability remain "
-                    "UNPROVEN",
+                    "pitch, with measured expression transforms "
+                    "(belt, breathiness, whisper, legato, vibrato, "
+                    "long-note sustain): intelligibility and the "
+                    "transforms' acoustic effects are measured in "
+                    "docs/real-audio-measurements.md (V31, V32); sung "
+                    "timbre as a listening judgment, per-phoneme "
+                    "timing, and Spanish quality remain UNPROVEN",
                 ],
             },
         }

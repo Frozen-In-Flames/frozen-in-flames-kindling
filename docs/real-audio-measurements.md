@@ -543,3 +543,232 @@ Web suites unchanged and green: v26 80/80, v27 31/31, v29
 17/17, real-take 18/18. The web demo does not change in V31, so
 no demo deploy accompanies this version. Python counts are
 recorded in `RELEASE-NOTES-V31.md`.
+
+## V32: sung quality, working the V31 UNPROVEN list
+
+V31 met the lyric-fidelity target on novel lines and left sung
+timbre, belt, breathiness, whisper, legato, vibrato quality,
+Spanish quality, and long-note stability UNPROVEN, the controls
+warning as unhonored because the exported graph has no input for
+them. V32 works that list from the control surface that exists:
+measured post-model transforms in `kindling/vocals/sung.py`, a
+legato pitch contour, delayed-onset vibrato, and TD-PSOLA stretch
+for held notes past the length-scale clamp. Each item below is
+either implemented with its measurement, or closed with the exact
+blocker. Nothing was accepted silently and no control is a
+renamed no-op: every transform's acoustic effect is pinned in
+`tests/test_sung.py`.
+
+### Intelligibility, re-measured (the harness unchanged)
+
+Same fixtures, same ASR instrument, same held-out set, same
+negative controls, same 0.25 lyric-fidelity target stated in
+advance. The learned renderer's defaults changed in one respect:
+vibrato now has a delayed per-note onset and the pitch contour
+glides between notes at the default legato. On the harness's
+single-pitch notes the glide has nothing to glide between; the
+vibrato change is real and the number below includes it.
+
+| quantity | V30 | V31 | V32 | target |
+|----------|-----|-----|-----|--------|
+| real voice held-out mean WER | 0.113 | 0.113 | 0.113 | <= 0.25 |
+| reference renderer mean WER | 1.046 | 1.167 | 1.167 | <= 0.25 |
+| learned renderer, harness texts (training-contaminated) | n/a | 0.244 | 0.205 | <= 0.25 |
+| learned renderer, novel lines (generalization) | n/a | 0.101 | 0.082 | <= 0.25 |
+
+The contamination disclosure from V31 stands unchanged: the
+harness clips are in the voice model's training corpus, so that
+number is not a held-out result; the novel lines are the
+generalization measure. The instrument varies run to run on
+identical deterministic renders (V31 measured novel 0.101 and
+0.067 in two runs; a V32 variant run measured the base novel
+mean at 0.052), and every run sits under the target. Two V32
+harness runs measured the learned numbers identically (0.205
+harness, 0.082 novel) and the reference renderer at 1.286 and
+1.167; the table carries the second run, which is the
+regenerated record. The reference number stays at the floor
+either way, and its tripwire assertion still holds.
+
+### The controls, measured
+
+Novel-line mean WER at each setting, same lines and instrument
+as the harness novel set. The base row is the variant run's own
+base, recorded so the comparisons are inside one run.
+
+| setting | novel mean WER |
+|---------|---------------|
+| base (defaults) | 0.052 |
+| belt 1.0 | 0.101 |
+| breathiness 1.0 | 0.082 |
+| breathiness 0.0 | 0.067 |
+| whisper 0.5 | 0.235 |
+| whisper 1.0 | 0.222 |
+| vibrato off | 0.067 |
+| belt 0.7 with breathiness 0.65 | 0.032 |
+| legato 0, melody with pitch movement | 0.128 |
+| legato 0.7 (default), same melody | 0.082 |
+| legato 1.0, same melody | 0.082 |
+
+Every control extreme stays under the 0.25 target. Two honest
+qualifications. Whisper is the closest to the target, at both
+half and full: unvoicing costs intelligibility even with the
+formant envelope retained, and the number says so. And the
+first breathiness mix did not pass: at the control's extreme it
+measured 0.395, above target, so the aspiration mix was reduced
+and re-measured at 0.082 before shipping. A control that
+destroys the words at its extreme is not honored, it is broken;
+the measurement caught it and the mix changed.
+
+Acoustic effects on one novel line, base against each transform:
+
+| quantity | base | belt 1.0 | breathiness 1.0 | breathiness 0.0 | whisper 1.0 |
+|----------|------|----------|-----------------|-----------------|-------------|
+| spectral tilt, dB per octave | -6.3 | -3.7 | -5.1 | -6.5 | -3.8 |
+| energy share 2 to 5 kHz | 0.034 | 0.150 | 0.063 | 0.034 | 0.082 |
+| energy share 5 to 10 kHz | 0.003 | 0.020 | 0.011 | 0.001 | 0.008 |
+| periodicity at the pitch lag | 0.347 | 0.307 | 0.317 | 0.349 | -0.014 |
+
+Belt is the pressed, brighter balance it claims to be (tilt
+toward flat, presence share multiplied, envelope compressed,
+RMS matched so it is not loudness). Breathiness adds aspiration
+in both directions from the model's own baseline. Whisper takes
+periodicity to zero, which is unvoiced, while retaining the
+spectral envelope; phase randomization alone left the harmonic
+comb in the magnitude and periodicity survived it, so the
+shipped transform lifter-filters the cepstrum to keep the
+formant envelope and discard the comb.
+
+Legato: the largest pitch step at an octave note boundary is
+1102 cents per 10 ms frame at legato 0, 149 cents at the 0.7
+default, 109 cents at legato 1.0, and the contour still arrives
+within 150 cents of target 150 ms after the boundary at the
+default. The melody WER rows above show the glide also helps
+the words.
+
+### Vibrato, measured
+
+The V31 contour ramped vibrato in once from the line start, at
+full depth on short notes and held notes alike. V32 delays the
+onset 0.22 s inside each note and ramps over 0.35 s. On a 6.0
+second held note at the defaults (5.5 Hz, 35 cents), the
+rendered F0 deviation over the held middle measures rate 5.5
+Hz, depth 33.6 cents, regularity 0.995 (share of spectral power
+at the dominant rate). Those sit inside the usual sung ranges
+(about 4.5 to 6.5 Hz, tens of cents). Negative control: the
+same render with vibrato off measures depth 16.5 cents at
+regularity 0.103, so the measurement distinguishes vibrato from
+drift and jitter, and the synthetic controls in the test suite
+pin the same distinction.
+
+### Long notes past the clamp
+
+V31: a word held to a 6.0 second span hit the length-scale
+clamp (4.0) and rendered 3.90 seconds, shortfall in metadata.
+V32 stretches the steady vowel segment by TD-PSOLA grain
+repetition inside the vowel, WSOLA aligned, dwelling in the
+steadiest part of the region. The same span now renders 6.0
+seconds. The steady region measured 0.159 s and was stretched
+by a factor of about 29. Join and stability checks on the
+render: envelope coefficient of variation 0.087 over the held
+middle, periodicity at pitch 0.77, largest sample step 0.134
+located in the original coda release at 5.59 s rather than at
+a join (99.9th percentile step 0.039). ASR hears the held word
+as a long vowel ("Haaaau!"): duration, pitch continuity, and
+join quality are measured and met, and word identity at that
+extreme is partial, stated here instead of claimed.
+
+Chunk looping was tried first and rejected on measurement:
+repeating a 0.146 s vowel chunk modulated the envelope at about
+8 Hz and read as false vibrato (7.8 Hz) in the F0 track, and
+varying the repeat lengths did not remove it. Grain repetition
+is period-synchronous and stamps no low repetition rate.
+
+### Sung timbre: what moved, what blocks the rest
+
+Measured against the owner's real takes where they exist, with
+the limit stated first: the corpus takes are spoken list reads
+and sentences, not sung lines, so there is no sung ground truth
+in this repo to measure timbre against. What can be measured:
+
+* Pitch-contour smoothness: the step-to-glide change above. A
+  sung line does not teleport between pitches; now neither does
+  the contour, at a rate the legato control sets.
+* Sustained-vowel stability: envelope variation 0.087 and
+  periodicity 0.77 across a four-second held middle, F0 median
+  within about 5 cents of target.
+* Formant behavior on long notes: the spectral centroid of the
+  held vowel darkens from about 1190 to 760 Hz across four
+  seconds. The dwell mapping reduced the drift (linear mapping
+  measured 1199 to 653 Hz) and did not eliminate it, because
+  the stretch dwells in a speech vowel that was articulated
+  heading for its coda. A singer holds a vowel posture; the
+  model never produced one to hold.
+* Onset shape: attack times on single words are in the same
+  range as the real takes (rendered "go" about 120 ms to 90
+  percent of peak envelope; real takes measured 30 to 305 ms
+  across three words), too small a sample to claim more.
+
+The blocker for the rest is exact: this is a speech model.
+Transforms shape its output; they do not give it a singer's
+formant tuning, register behavior, or vowel postures held
+independent of consonant context, and no instrument here has
+made the listening judgment. Sung timbre stays UNPROVEN as a
+listening judgment, with the measurable parts above now on
+record instead of asserted.
+
+### Spanish, measured
+
+The phonics layer carries a Spanish five-vowel set and the G2P
+has real stress rules, so Spanish was measured rather than
+assumed. Six novel Spanish lines, written for this measurement,
+rendered through the learned renderer and scored by the same
+instrument with its Spanish setting:
+
+| line | WER |
+|------|-----|
+| El río plateado cruza la ciudad tranquila. | 0.857 |
+| La música lleva la memoria más lejos que el camino. | 0.900 |
+| Contamos siete estrellas sobre el puerto antes de la cena. | 0.900 |
+| La niña pequeña guarda un libro amarillo en su mochila. | 1.000 |
+| El fuego y el hielo comparten la misma ventana brillante. | 0.800 |
+| Nosotros cantamos una canción nueva bajo la luna llena. | 1.111 |
+| mean | 0.928 |
+
+That is unintelligible, and the record says so. The
+measurement did find and fix real G2P defects on the way: the
+palatal nasal was dropped entirely, the syllable cut split the
+ch/ll/rr digraphs, gu ate its glide before a/o, articles and
+prepositions carried primary stress, Spanish syllables carried
+no word boundaries, and a diphthong syllable received two stress
+marks in the symbol stream. Each fix is pinned in
+tests/test_vocals.py. The number barely moved, because the
+blocker is the model: it was fine-tuned on an English corpus,
+and Spanish symbol sequences are out of its distribution.
+Alternatives measured and not shipped: mapping Spanish vowels
+to the nearest English symbols scored 0.833 against 0.867 on
+the same three lines, inside instrument variance and less
+Spanish; changing tempo and using the model's natural register
+did not rescue two test lines either (0.7 to 2.0 across
+conditions). Spanish quality remains UNPROVEN, and what it
+needs is named: Spanish training material for the voice, not
+another transform.
+
+### What remains UNPROVEN
+
+- Sung timbre as a listening judgment, for the reasons above.
+- Spanish quality: measured 0.928 mean WER, blocker is the
+  English-trained model.
+- Per-phoneme timing: model-internal, scaled globally, as in
+  V31.
+- Calibration ratios and the 0.5 synthetic bar: unchanged from
+  V29 to V31 (web stack untouched). The identification closure
+  stands.
+
+### Suites at V32
+
+Python 295 passed with the ASR instrument and the voice model
+available (281 at V31; the increment is the 12 sung-expression
+tests and 2 Spanish G2P tests), 284 passed and 6 skipped
+without them. Web: v26 80/80, v27 31/31, v29 17/17, real-take
+18/18, all unchanged. The web demo does not change in V32, so
+no demo deploy accompanies this version.

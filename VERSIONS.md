@@ -187,3 +187,36 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   Sung timbre, belt, breathiness, whisper, and vibrato quality
   remain UNPROVEN. Web stack and demo unchanged. Full record:
   `docs/real-audio-measurements.md` and `RELEASE-NOTES-V31.md`.
+
+- **V32**: Sung quality, working the V31 UNPROVEN list. New
+  `kindling/vocals/sung.py`: belt (presence shelf plus envelope
+  compression, RMS matched), breathiness (envelope-gated
+  aspiration relative to the model's own baseline, attenuated
+  below the default), whisper (cepstral-envelope resynthesis:
+  formant envelope kept, harmonic comb and phase coherence
+  removed), legato pitch glide between note targets, and
+  delayed-onset per-note vibrato. Long notes past the
+  length-scale clamp stretch the steady vowel by TD-PSOLA grain
+  repetition inside the vowel: a word held to 6.0 s renders
+  6.0 s (V31: 3.90 s with the shortfall reported), joins and
+  stability measured, chunk looping rejected on measurement
+  after it stamped its repetition rate onto the envelope.
+  Spanish G2P defects found by measuring Spanish first (palatal
+  nasal dropped, digraphs split by the syllable cut, gu glide
+  eaten, function words stressed, no word boundaries, double
+  stress marks on diphthongs) are fixed and pinned. The harness
+  ran unchanged: real voice 0.113, reference renderer 1.167,
+  learned renderer 0.205 on the harness texts with the
+  training-contamination disclosure, 0.082 on novel lines,
+  meeting the 0.25 target. Every control extreme stays under
+  the target on novel lines (belt 0.101, breathiness 0.082,
+  whisper 0.222 at full; the first breathiness mix measured
+  0.395 and was reduced before shipping). Vibrato measured on a
+  held note at 5.5 Hz and 33.6 cents against 5.5 and 35 set.
+  Spanish measured mean WER 0.928 on six novel lines: the
+  blocker is the English-trained model, named exactly, and
+  Spanish stays UNPROVEN. Sung timbre as a listening judgment
+  stays UNPROVEN, with the measurable parts (contour smoothness,
+  sustained stability, centroid drift on long notes) on record.
+  Web stack and demo unchanged. Full record:
+  `docs/real-audio-measurements.md` and `RELEASE-NOTES-V32.md`.

@@ -115,13 +115,22 @@ def test_fake_render_deterministic():
                           second["audio"]["samples"])
 
 
-def test_unhonored_controls_reported():
+def test_expression_controls_honored_and_recorded():
+    # V32: belt, breathiness, whisper, and legato are measured
+    # post-model transforms (kindling/vocals/sung.py), no longer
+    # reported unhonored. The metadata records what was applied.
     renderer = _fake_renderer()
-    out = renderer.render_line("voice_aries", _line(),
-                               {"belt": 0.8, "whisper": 0.5}, seed=7)
+    out = renderer.render_line(
+        "voice_aries", _line(),
+        {"belt": 0.8, "whisper": 0.5, "breathiness": 0.8,
+         "phrasing_legato": 0.2}, seed=7)
     warnings = " ".join(out["metadata"]["warnings"])
-    assert "belt" in warnings and "not honored" in warnings
-    assert "whisper" in warnings
+    assert "not honored" not in warnings
+    expression = out["metadata"]["expression"]
+    assert expression["belt"] == 0.8
+    assert expression["whisper"] == 0.5
+    assert expression["breathiness"] == 0.8
+    assert expression["phrasing_legato"] == 0.2
 
 
 def test_noise_scales_warn_not_reproducible():
