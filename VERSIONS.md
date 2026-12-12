@@ -220,3 +220,32 @@ Each version implements one part of the build manual (`docs/BUILD_MANUAL.md`), i
   sustained stability, centroid drift on long notes) on record.
   Web stack and demo unchanged. Full record:
   `docs/real-audio-measurements.md` and `RELEASE-NOTES-V32.md`.
+
+- **V33**: Harmonic paradigms, the owner's direction after the
+  V32 report. New `kindling/vocals/harmony.py`: named paradigm
+  rules over diatonic step space (diatonic third, diatonic sixth,
+  octave double, fifth pedal, chord tone over a progression with
+  smallest-leap voice leading, contrary motion, quartal stack),
+  with seven-note scale theory built in the module because the
+  repository had none to reuse. Both renderers honor the line's
+  harmony spec and the harmony controls (voice count, paradigm,
+  level, spread); harmony voices sing the same phonemes and
+  timing at paradigm pitches behind the lead, stems returned
+  beside the mix. This replaces the pre-V33 fixed chromatic
+  shift, kept as the negative control: on a C major scale lead it
+  measures consonant fraction 1.0 and scale membership 0.5,
+  while every paradigm measures scale membership 1.0. Harmony
+  pitch accuracy on learned-renderer stems: mean absolute error
+  2.0 to 8.2 cents per paradigm, largest single error 45.6
+  cents, 63 of 64 notes measured. Lead intelligibility with
+  harmonies at default level, novel lines: lead alone 0.067 in
+  that run, third one voice 0.082, third two voices 0.143, chord
+  tone two voices 0.113, all under the 0.25 target. Regression
+  gate: harness unchanged (real voice 0.113, reference 1.238
+  within its instrument variance, learned 0.205 harness texts
+  with the training-contamination disclosure, 0.082 novel
+  lines, learned and real numbers identical to V32).
+  Paradigms do not fix Spanish (still 0.928, needs Spanish
+  training material) and sung timbre remains a listening
+  judgment. Web stack and demo unchanged. Full record:
+  `docs/real-audio-measurements.md` and `RELEASE-NOTES-V33.md`.

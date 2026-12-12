@@ -29,21 +29,50 @@ CONTROL_RANGES: Dict[str, Dict[str, Any]] = {
     "doubles": {"min": 0, "max": 4, "default": 0,
                 "help": "detuned unison copies; integer"},
     "harmonies": {"min": 0, "max": 4, "default": 0,
-                  "help": "diatonic third-above copies; integer"},
+                  "help": "harmony voice count from the harmonic "
+                          "paradigm; integer"},
+    "harmony_level": {"min": 0.0, "max": 1.0, "default": 0.45,
+                      "help": "harmony stack level against the lead; "
+                              "harmonies sit behind the lead below 1"},
+    "harmony_spread": {"min": 0.0, "max": 1.0, "default": 0.6,
+                       "help": "stereo spread of the harmony voices "
+                               "around the centered lead"},
+}
+
+# String-valued control: which harmonic paradigm (V33,
+# kindling/vocals/harmony.py) the harmony voices follow. "none"
+# means no paradigm selected; a nonzero harmonies count then falls
+# back to diatonic_third, and the render metadata says so. Musical
+# context (tonic, mode, progression) travels on the lyric line's
+# "harmony" spec, not here: key is composition, not performance.
+STRING_CONTROLS = {
+    "harmony_paradigm": {"default": "none",
+                         "help": "harmonic paradigm name from "
+                                 "kindling.vocals.harmony.PARADIGMS, "
+                                 "or 'none'"},
 }
 
 
 def default_performance() -> Dict[str, Any]:
-    return {name: spec["default"] for name, spec in CONTROL_RANGES.items()}
+    result = {name: spec["default"] for name, spec in CONTROL_RANGES.items()}
+    result.update({name: spec["default"]
+                   for name, spec in STRING_CONTROLS.items()})
+    return result
 
 
 def validate_performance(performance: Dict[str, Any]) -> Dict[str, Any]:
     """Fill defaults and reject unknown or out-of-range controls."""
     result = default_performance()
     for name, value in performance.items():
+        if name in STRING_CONTROLS:
+            if not isinstance(value, str):
+                raise ValueError(f"{name} must be a string, got {value!r}")
+            result[name] = value
+            continue
         if name not in CONTROL_RANGES:
             raise ValueError(f"unknown expressive control {name!r}. "
-                             f"Known: {sorted(CONTROL_RANGES)}")
+                             f"Known: {sorted(CONTROL_RANGES)} "
+                             f"and {sorted(STRING_CONTROLS)}")
         spec = CONTROL_RANGES[name]
         if spec["min"] == 0 and spec["max"] in (4,) and isinstance(spec["default"], int):
             if not isinstance(value, int) or not spec["min"] <= value <= spec["max"]:
@@ -57,4 +86,6 @@ def validate_performance(performance: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def describe_controls() -> Dict[str, Dict[str, Any]]:
-    return {k: dict(v) for k, v in CONTROL_RANGES.items()}
+    described = {k: dict(v) for k, v in CONTROL_RANGES.items()}
+    described.update({k: dict(v) for k, v in STRING_CONTROLS.items()})
+    return described

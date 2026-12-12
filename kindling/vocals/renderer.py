@@ -47,6 +47,7 @@ import numpy as np
 
 from kindling.interfaces import VocalRenderer as VocalRendererABC
 from kindling.vocals.controls import validate_performance
+from kindling.vocals.harmony import resolve_harmony_spec
 from kindling.vocals.g2p import ARPABET_VOWELS
 from kindling.vocals.phonics import (
     CONSONANT_LOCI,
@@ -431,32 +432,79 @@ class ReferenceVocalRenderer(VocalRendererABC):
                     mix[start:end] += tone[:end - start]
             rendered_syllables += 1
 
-        # Doubles: detuned copies. Harmonies: diatonic third above.
-        # (Applied as post passes over the dry line for determinism.)
+        # Doubles: detuned copies of the lead.
         out = mix
         if perf["doubles"]:
             shifted = np.roll(mix, int(SAMPLE_RATE * 0.015))
             out = out + shifted * 0.3 * perf["doubles"] / 2
-        if perf["harmonies"]:
-            harm = np.zeros_like(mix)
-            # A third above is roughly 1.26x; resampling the line up is the
-            # honest reference approximation, marked in metadata.
-            idx = (np.arange(n) * 1.26).astype(int)
-            idx = idx[idx < n]
-            harm[:len(idx)] = mix[idx] * 0.4
-            out = out + harm * min(1.0, perf["harmonies"] / 2)
 
-        peak = float(np.max(np.abs(out)))
-        if peak > 0.95:
-            out = out / peak * 0.95
-        stereo = np.stack([out, out * 0.9], axis=1)
+        # Harmonic paradigms (V33): harmony voices rendered per
+        # note at paradigm pitches (kindling/vocals/harmony.py),
+        # replacing the pre-V33 fixed chromatic resample. Same
+        # syllables, paradigm pitch per note, level and pan from
+        # the spec so the stack sits behind the lead.
+        lead_notes = [(entry, note) for entry in entries
+                      if entry["status"] != "unassigned"
+                      for note in entry["notes"]]
+        harmony = resolve_harmony_spec(
+            lyric_line, perf, [note["pitch"] for _e, note in lead_notes])
+        harmony_warnings: List[str] = []
+        stems = None
+        if harmony is None:
+            peak = float(np.max(np.abs(out))) if len(out) else 0.0
+            if peak > 0.95:
+                out = out / peak * 0.95
+            stereo = np.stack([out, out * 0.9], axis=1)
+        else:
+            harmony_warnings = harmony.pop("warnings")
+            stereo = np.stack([out, out * 0.9], axis=1)
+            stems = {"lead": stereo.copy()}
+            legato_overlap = 0.03 * perf["phrasing_legato"]
+            for v_index, voice_pitches in enumerate(harmony["voices"]):
+                mix_spec = harmony["voice_mix"][v_index]
+                voice_perf = dict(perf)
+                voice_perf["breathiness"] = min(
+                    1.0, perf["breathiness"]
+                    + mix_spec["breathiness_offset"])
+                voice_perf["belt"] = perf["belt"] * mix_spec["belt_scale"]
+                harm = np.zeros(n)
+                for (entry, note), pitch in zip(lead_notes, voice_pitches):
+                    dur_s = note["duration_beats"] * beat_s + legato_overlap
+                    tone = _syllable_audio(entry["syllable"],
+                                           _midi_to_freq(pitch), dur_s,
+                                           voice_perf, rng)
+                    tone = tone * (0.4 + 0.6 * perf["dynamics"])
+                    # Note start within its entry: entries carry one
+                    # note in the common case; melisma notes follow
+                    # in sequence from the entry start.
+                    offset_beats = sum(
+                        other["duration_beats"]
+                        for other in entry["notes"][:entry["notes"].index(note)])
+                    start = int(max(0, ((entry["start_beats"] or 0)
+                                        + offset_beats) * beat_s + push_s)
+                                * SAMPLE_RATE)
+                    end = min(n, start + len(tone))
+                    if end > start:
+                        harm[start:end] += tone[:end - start]
+                angle = (mix_spec["pan"] + 1.0) * np.pi / 4.0
+                stem = np.stack([harm * mix_spec["gain"] * np.cos(angle),
+                                 harm * mix_spec["gain"] * np.sin(angle)],
+                                axis=1)
+                stereo = stereo + stem
+                stems[f"harmony_{v_index + 1}"] = stem
+            peak = float(np.max(np.abs(stereo))) if len(stereo) else 0.0
+            if peak > 0.95:
+                gain = 0.95 / peak
+                stereo = stereo * gain
+                stems = {k: v * gain for k, v in stems.items()}
 
-        return {
+        result: Dict[str, Any] = {
             "audio": {"samples": stereo, "sample_rate": SAMPLE_RATE},
             "metadata": {
                 "voice_id": voice_id, "seed": seed,
                 "performance": perf,
                 "syllables_rendered": rendered_syllables,
+                "harmony": harmony,
                 "warnings": [
                     "reference renderer: glottal source-filter voice "
                     "(V30: LF pulse source, formant resonator cascade, "
@@ -467,6 +515,11 @@ class ReferenceVocalRenderer(VocalRendererABC):
                     "at or above 1.0), so not an intelligible "
                     "singing voice yet (docs/real-audio-measurements.md). "
                     "A learned vocal model plugs into this interface.",
-                ],
+                ] + harmony_warnings,
             },
         }
+        if stems is not None:
+            result["stems"] = {
+                name: {"samples": stem, "sample_rate": SAMPLE_RATE}
+                for name, stem in stems.items()}
+        return result

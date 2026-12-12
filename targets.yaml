@@ -2,16 +2,19 @@
 # Rule: set a numeric threshold for every row before training anything.
 # Publish them. Review them quarterly.
 # Run tools/check_targets.py to report which thresholds are still unset.
-# Status: as of V32 (December 2026), one threshold is set
+# Status: as of V33 (December 2026), one threshold is set
 # (lyric_fidelity, from the real-audio measurement; re-measured in
-# V29, V30, V31, and V32 on the unchanged harness, real voice
+# V29, V30, V31, V32, and V33 on the unchanged harness, real voice
 # 0.113, reference renderer 1.000 at V29, 1.046 at V30, 1.167 at
-# V31 and V32 under the rebuilt G2P; learned renderer 0.205 on
-# the harness texts, which are in its training corpus and
+# V31, V32, and V33 under the rebuilt G2P; learned renderer 0.205
+# on the harness texts, which are in its training corpus and
 # therefore not a held-out result, and 0.082 on novel lines never
 # in training, meeting the threshold on the generalization
 # measure; every V32 expression control extreme also stays under
-# the threshold on novel lines, whisper closest at 0.222)
+# the threshold on novel lines, whisper closest at 0.222; V33
+# harmonic paradigms at default level measure novel-line WER
+# 0.082 with one harmony voice and 0.143 with two, under the
+# threshold with the cost on the record)
 # and seven remain unset (TBD). Per the rule above, no training run
 # begins until the owner has set a numeric threshold for every row.
 # tools/check_targets.py reports the current state.

@@ -20,6 +20,15 @@ from kindling.vocals.phonics import (
 from kindling.vocals.source import formant_filter, glottal_source, shaped_noise
 from kindling.vocals.renderer import ReferenceVocalRenderer
 from kindling.vocals.learned import LearnedVocalRenderer
+from kindling.vocals.harmony import (
+    PARADIGM_NAMES,
+    PARADIGMS,
+    Scale,
+    apply_paradigm,
+    chromatic_parallel,
+    consonance_metrics,
+    resolve_harmony_spec,
+)
 from kindling.vocals.intelligibility import (
     IntelligibilityReport,
     word_error_rate,
@@ -40,6 +49,13 @@ __all__ = [
     "shaped_noise",
     "ReferenceVocalRenderer",
     "LearnedVocalRenderer",
+    "PARADIGM_NAMES",
+    "PARADIGMS",
+    "Scale",
+    "apply_paradigm",
+    "chromatic_parallel",
+    "consonance_metrics",
+    "resolve_harmony_spec",
     "IntelligibilityReport",
     "word_error_rate",
 ]

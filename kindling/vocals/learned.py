@@ -45,6 +45,16 @@ V31 section):
   clamp is extended by TD-PSOLA stretch of its steady
   vowel. Sung timbre as a listening judgment, per-phoneme timing,
   and Spanish quality remain open in the V32 record.
+* V33 adds harmonic paradigms (kindling/vocals/harmony.py): named
+  harmony rules (diatonic thirds and sixths, octave doubling, fifth
+  pedal, chord tones over a progression, contrary motion, quartal
+  stacks) rendered as additional voices of the same model output,
+  same phonemes and timing, paradigm pitch contours, per-voice
+  level, pan, and breathiness offsets so the stack sits behind the
+  lead. The model is synthesized once per line; harmony voices are
+  pitch and expression variants of that one synthesis, which the
+  metadata states. Stems are returned when harmonies are present
+  so each voice can be measured on its own.
 """
 
 from __future__ import annotations
@@ -60,6 +70,7 @@ import numpy as np
 
 from kindling.interfaces import VocalRenderer as VocalRendererABC
 from kindling.vocals.controls import validate_performance
+from kindling.vocals.harmony import resolve_harmony_spec
 from kindling.vocals.sung import (
     belt_transform,
     breathiness_transform,
@@ -494,84 +505,161 @@ class LearnedVocalRenderer(VocalRendererABC):
                 "and the seed does not control it, so this render is "
                 "not reproducible")
 
-        # Pitch: melody contour by PSOLA after the model, or natural.
+        # Pitch and expression, per voice (V33). The model is
+        # synthesized once; the lead and each harmony voice are
+        # pitch-contour and expression variants of that one
+        # synthesis. Lead-only renders follow the V32 path exactly.
         pitches = [note["pitch"] for e in entries for note in e["notes"]]
-        if self.pitch_mode == "psola" and pitches:
-            note_spans = []
-            for e in entries:
-                for note in e["notes"]:
-                    note_spans.append((
-                        ((note["start_beats"] or 0) - start_beat) * beat_s,
-                        ((note["start_beats"] or 0)
-                         + note["duration_beats"] - start_beat) * beat_s,
-                        _midi_to_freq(note["pitch"])))
-
-            # Legato glide between note targets and delayed-onset
-            # per-note vibrato (V32, kindling/vocals/sung.py).
-            target_hz = build_pitch_contour(
-                note_spans, target_s, rendered_s,
-                legato=perf["phrasing_legato"],
-                vibrato_rate_hz=perf["vibrato_rate_hz"],
-                vibrato_depth_cents=perf["vibrato_depth_cents"])
-            audio = psola_pitch(audio, MODEL_SAMPLE_RATE, target_hz)
-        elif pitches:
+        note_times = [(((note["start_beats"] or 0) - start_beat) * beat_s,
+                       ((note["start_beats"] or 0)
+                        + note["duration_beats"] - start_beat) * beat_s)
+                      for e in entries for note in e["notes"]]
+        if self.pitch_mode != "psola" and pitches:
             warnings.append(
                 "pitch_mode='natural': the melody pitch is not honored; "
                 "the model speaks in its own register")
 
-        # Expression transforms (V32): the graph has no input for
-        # belt, breathiness, or whisper, so each is a measured
-        # post-model transformation (sung.py), applied in the order
-        # belt, breathiness, whisper so whisper unvoices the rest.
-        # Breathiness is relative to its default, which is the
-        # model's own aspiration baseline.
+        harmony = None
+        if pitches:
+            harmony = resolve_harmony_spec(lyric_line, perf, pitches)
+            if harmony is not None and self.pitch_mode != "psola":
+                warnings.append(
+                    "harmony paradigm requested but pitch_mode is "
+                    "'natural': paradigm pitches cannot be honored "
+                    "without pitch control, so no harmony voices "
+                    "were rendered")
+                harmony = None
+            if harmony is not None:
+                warnings.extend(harmony.pop("warnings"))
+
+        def render_voice(voice_pitches, voice_perf, voice_seed):
+            """One voice: PSOLA contour, expression, dynamics."""
+            voice_audio = audio
+            if self.pitch_mode == "psola" and voice_pitches:
+                spans = [(t0, t1, _midi_to_freq(pitch))
+                         for (t0, t1), pitch
+                         in zip(note_times, voice_pitches)]
+                # Legato glide between note targets and delayed-onset
+                # per-note vibrato (V32, kindling/vocals/sung.py).
+                target_hz = build_pitch_contour(
+                    spans, target_s, rendered_s,
+                    legato=voice_perf["phrasing_legato"],
+                    vibrato_rate_hz=voice_perf["vibrato_rate_hz"],
+                    vibrato_depth_cents=voice_perf["vibrato_depth_cents"])
+                voice_audio = psola_pitch(voice_audio, MODEL_SAMPLE_RATE,
+                                          target_hz)
+            # Expression transforms (V32): the graph has no input for
+            # belt, breathiness, or whisper, so each is a measured
+            # post-model transformation (sung.py), applied in the
+            # order belt, breathiness, whisper so whisper unvoices
+            # the rest. Breathiness is relative to its default,
+            # which is the model's own aspiration baseline.
+            if voice_perf["belt"] > 0:
+                voice_audio = belt_transform(voice_audio,
+                                             MODEL_SAMPLE_RATE,
+                                             voice_perf["belt"])
+            breath_delta = voice_perf["breathiness"] - 0.15
+            if breath_delta != 0:
+                amount = (breath_delta / 0.85 if breath_delta > 0
+                          else breath_delta / 0.15)
+                voice_audio = breathiness_transform(
+                    voice_audio, MODEL_SAMPLE_RATE, amount,
+                    seed=voice_seed)
+            if voice_perf["whisper"] > 0:
+                voice_audio = whisper_transform(
+                    voice_audio, MODEL_SAMPLE_RATE,
+                    voice_perf["whisper"], seed=voice_seed)
+            return voice_audio * (0.4 + 0.6 * voice_perf["dynamics"])
+
         expression: Dict[str, Any] = {}
         if perf["belt"] > 0:
-            audio = belt_transform(audio, MODEL_SAMPLE_RATE,
-                                   perf["belt"])
             expression["belt"] = perf["belt"]
-        breath_delta = perf["breathiness"] - 0.15
-        if breath_delta != 0:
-            amount = (breath_delta / 0.85 if breath_delta > 0
-                      else breath_delta / 0.15)
-            audio = breathiness_transform(audio, MODEL_SAMPLE_RATE,
-                                          amount, seed=seed)
+        if perf["breathiness"] != 0.15:
             expression["breathiness"] = perf["breathiness"]
         if perf["whisper"] > 0:
-            audio = whisper_transform(audio, MODEL_SAMPLE_RATE,
-                                      perf["whisper"], seed=seed)
             expression["whisper"] = perf["whisper"]
         expression["phrasing_legato"] = perf["phrasing_legato"]
         expression["vibrato_rate_hz"] = perf["vibrato_rate_hz"]
         expression["vibrato_depth_cents"] = perf["vibrato_depth_cents"]
 
-        audio = audio * (0.4 + 0.6 * perf["dynamics"])
+        lead_audio = render_voice(pitches, perf, seed)
         if perf["doubles"]:
-            shifted = np.roll(audio, int(MODEL_SAMPLE_RATE * 0.015))
-            audio = audio + shifted * 0.3 * perf["doubles"] / 2
-        if perf["harmonies"]:
-            ratio = 2.0 ** (4 / 12.0)  # diatonic third above
-            base = _midi_to_freq(pitches[0]) if pitches else 130.0
-            harmony = psola_pitch(audio, MODEL_SAMPLE_RATE,
-                                  lambda t: base * ratio)
-            audio = audio + harmony * min(1.0, perf["harmonies"] / 2)
+            shifted = np.roll(lead_audio, int(MODEL_SAMPLE_RATE * 0.015))
+            lead_audio = lead_audio + shifted * 0.3 * perf["doubles"] / 2
 
-        peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
-        if peak > 0.95:
-            audio = audio / peak * 0.95
+        # Harmony voices (V33): same phonemes and timing, paradigm
+        # pitch contours, sitting behind the lead by level, pan,
+        # added breathiness, halved belt, and slightly shallower,
+        # offset vibrato so the stack does not move as one throat.
+        harmony_voices = []
+        if harmony is not None:
+            for index, voice_pitches in enumerate(harmony["voices"]):
+                mix_spec = harmony["voice_mix"][index]
+                voice_perf = dict(perf)
+                voice_perf["breathiness"] = min(
+                    1.0, perf["breathiness"]
+                    + mix_spec["breathiness_offset"])
+                voice_perf["belt"] = perf["belt"] * mix_spec["belt_scale"]
+                voice_perf["vibrato_depth_cents"] = (
+                    perf["vibrato_depth_cents"] * 0.8)
+                voice_perf["vibrato_rate_hz"] = min(
+                    9.0, perf["vibrato_rate_hz"] + 0.15 * (index + 1))
+                voice_audio = render_voice(voice_pitches, voice_perf,
+                                           seed + 101 * (index + 1))
+                harmony_voices.append(
+                    (voice_audio * mix_spec["gain"], mix_spec["pan"]))
 
         # Place on the line's timeline at the output rate, stereo,
-        # matching the reference renderer's contract.
+        # matching the reference renderer's contract. The lead keeps
+        # its V32 placement; harmony voices pan around it. Stems
+        # are returned when harmonies are present, scaled by the
+        # same peak gain as the mix so they sum to it.
         total_s = end_beat * beat_s + 0.5
-        n_out = int(total_s * OUTPUT_SAMPLE_RATE)
-        mono = _resample_fft(audio, MODEL_SAMPLE_RATE, OUTPUT_SAMPLE_RATE)
         start_s = start_beat * beat_s + perf["timing_push_ms"] / 1000.0
         start_idx = max(0, int(start_s * OUTPUT_SAMPLE_RATE))
-        if start_idx + len(mono) > n_out:
-            n_out = start_idx + len(mono)
-        mix = np.zeros(n_out)
-        mix[start_idx:start_idx + len(mono)] += mono
-        stereo = np.stack([mix, mix * 0.9], axis=1)
+
+        def place(mono_model_rate, left_gain, right_gain):
+            mono = _resample_fft(mono_model_rate, MODEL_SAMPLE_RATE,
+                                 OUTPUT_SAMPLE_RATE)
+            n_out = max(int(total_s * OUTPUT_SAMPLE_RATE),
+                        start_idx + len(mono))
+            placed = np.zeros((n_out, 2))
+            placed[start_idx:start_idx + len(mono), 0] += mono * left_gain
+            placed[start_idx:start_idx + len(mono), 1] += mono * right_gain
+            return placed
+
+        if not harmony_voices:
+            # Lead only: the V32 peak rule, on the mono voice before
+            # placement, so lead-only renders are unchanged.
+            mono_peak = float(np.max(np.abs(lead_audio))) \
+                if len(lead_audio) else 0.0
+            if mono_peak > 0.95:
+                lead_audio = lead_audio / mono_peak * 0.95
+        stereo = place(lead_audio, 1.0, 0.9)
+        stems = None
+        if harmony_voices:
+            stems = {"lead": stereo.copy()}
+            for index, (voice_audio, pan) in enumerate(harmony_voices):
+                angle = (pan + 1.0) * np.pi / 4.0
+                stem = place(voice_audio, float(np.cos(angle)),
+                             float(np.sin(angle)))
+                if len(stem) > len(stereo):
+                    stereo = np.pad(stereo,
+                                    ((0, len(stem) - len(stereo)), (0, 0)))
+                    stems = {k: np.pad(v, ((0, len(stem) - len(v)), (0, 0)))
+                             for k, v in stems.items()}
+                elif len(stem) < len(stereo):
+                    stem = np.pad(stem, ((0, len(stereo) - len(stem)), (0, 0)))
+                stereo = stereo + stem
+                stems[f"harmony_{index + 1}"] = stem
+
+        peak_gain = 1.0
+        if harmony_voices:
+            peak = float(np.max(np.abs(stereo))) if len(stereo) else 0.0
+            if peak > 0.95:
+                peak_gain = 0.95 / peak
+                stereo = stereo * peak_gain
+                stems = {k: v * peak_gain for k, v in stems.items()}
 
         sha = self._model_sha256()
         if sha is not None and sha != KNOWN_MODEL_SHA256:
@@ -579,7 +667,7 @@ class LearnedVocalRenderer(VocalRendererABC):
                 "model weights hash differs from the published "
                 "aries-voice-tts epoch 499 model; provenance of this "
                 "render is the supplied file, recorded by hash")
-        return {
+        result: Dict[str, Any] = {
             "audio": {"samples": stereo, "sample_rate": OUTPUT_SAMPLE_RATE},
             "metadata": {
                 "voice_id": voice_id,
@@ -600,6 +688,8 @@ class LearnedVocalRenderer(VocalRendererABC):
                 "pitch_mode": self.pitch_mode,
                 "requested_pitches": pitches,
                 "expression": expression,
+                "harmony": harmony,
+                "mix_peak_gain": round(float(peak_gain), 4),
                 "sustain_extension": sustain_info,
                 "warnings": warnings + [
                     "learned speech model driven at musical timing and "
@@ -607,9 +697,18 @@ class LearnedVocalRenderer(VocalRendererABC):
                     "(belt, breathiness, whisper, legato, vibrato, "
                     "long-note sustain): intelligibility and the "
                     "transforms' acoustic effects are measured in "
-                    "docs/real-audio-measurements.md (V31, V32); sung "
-                    "timbre as a listening judgment, per-phoneme "
-                    "timing, and Spanish quality remain UNPROVEN",
+                    "docs/real-audio-measurements.md (V31, V32, V33); "
+                    "harmonic paradigms structure the stack but do "
+                    "not by themselves prove sung timbre, which "
+                    "remains a listening judgment; per-phoneme "
+                    "timing and Spanish quality remain UNPROVEN "
+                    "(Spanish needs Spanish training material)",
                 ],
             },
         }
+        if stems is not None:
+            result["stems"] = {
+                name: {"samples": stem,
+                       "sample_rate": OUTPUT_SAMPLE_RATE}
+                for name, stem in stems.items()}
+        return result

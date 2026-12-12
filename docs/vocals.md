@@ -27,8 +27,9 @@ outnumber notes. Every alignment carries a confidence.
 
 `validate_performance()` covers all required controls: dynamics,
 breathiness, vibrato rate and depth, belt, whisper, phrasing legato,
-timing push/lay-back, doubles, and harmonies. Unknown or out-of-range
-values raise instead of degrading silently.
+timing push/lay-back, doubles, and harmonies (voice count, paradigm,
+level, and spread; see Harmonic paradigms below). Unknown or
+out-of-range values raise instead of degrading silently.
 
 ## Reference vocal renderer
 
@@ -41,7 +42,7 @@ against the 0.25 lyric-fidelity target, so prosody and control path
 only, not an intelligible singing voice. It stays in the repo as the
 reference implementation and the measurement control.
 
-## Learned vocal renderer (V31, sung expression V32)
+## Learned vocal renderer (V31, sung expression V32, harmonic paradigms V33)
 
 `LearnedVocalRenderer` drives the voice owner's own trained Piper/VITS
 voice model (`aries-voice-tts`, fine-tuned from the Piper
@@ -73,6 +74,31 @@ TD-PSOLA grain repetition. Every control extreme stays under the
 and Spanish quality (measured mean WER 0.928; the model was trained
 on an English corpus) remain UNPROVEN and are named as such in the
 render metadata.
+
+## Harmonic paradigms (V33)
+
+`kindling/vocals/harmony.py` defines paradigms as named, reusable
+harmony rules over diatonic step space: `diatonic_third`,
+`diatonic_sixth`, `octave_double`, `fifth_pedal`, `chord_tone`
+(follows a chord progression with smallest-leap voice leading),
+`contrary_motion`, and `quartal_stack`. A third above the lead is
+major or minor as the key dictates; chromatic lead notes snap to
+the nearest scale tone and the snap is reported in the metadata.
+Musical context travels on the line: `line["harmony"] =
+{"paradigm": ..., "tonic": 60, "mode": "major", "voices": 2,
+"progression": [{"degree": 1, "span_notes": 4}, ...]}`.
+Performance controls set the amount: `harmonies` (voice count),
+`harmony_paradigm`, `harmony_level` (default 0.45, harmonies sit
+behind the lead), and `harmony_spread` (stereo placement). Both
+renderers honor the spec; harmony voices sing the same phonemes
+and timing at paradigm pitches, with added breathiness, halved
+belt, and offset vibrato, and stems are returned beside the mix
+so each voice can be measured. Measured pitch accuracy,
+consonance against the chromatic-shift negative control, and
+lead intelligibility with harmonies present are recorded in
+`docs/real-audio-measurements.md` (V33). Paradigms structure the
+stack; they do not by themselves prove sung timbre, and they do
+not address Spanish, which needs Spanish training material.
 
 ## Line-level regeneration
 

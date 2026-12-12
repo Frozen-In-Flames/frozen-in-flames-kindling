@@ -772,3 +772,110 @@ tests and 2 Spanish G2P tests), 284 passed and 6 skipped
 without them. Web: v26 80/80, v27 31/31, v29 17/17, real-take
 18/18, all unchanged. The web demo does not change in V32, so
 no demo deploy accompanies this version.
+
+## V33: harmonic paradigms
+
+The owner's direction after the V32 report: "Maybe if Kindling had
+ways to do Harmonic Paradigms then it would solve that current
+issue you were saying." The V32 issues were sung timbre (listening
+judgment UNPROVEN) and Spanish (0.928, English-trained model).
+Paradigms address the sung side; they do not fix Spanish and do
+not by themselves prove sung timbre. What is measured here is
+whether harmony voices land on paradigm notes, whether the stack
+is consonant and in key, and whether the lead stays intelligible
+with harmonies present.
+
+Before V33 the `harmonies` control was a fixed chromatic shift, a
+major third above every note whatever the key. It is kept as
+`chromatic_parallel`, the negative control. The paradigm engine
+(`kindling/vocals/harmony.py`) works in diatonic step space:
+diatonic third, diatonic sixth, octave double, fifth pedal,
+chord tone over a progression with smallest-leap voice leading,
+contrary motion around the tonic, quartal stack. Chromatic lead
+notes snap to the nearest scale tone, ties down, and the snap is
+reported. Harmony voices sing the same phonemes and timing at
+paradigm pitches, behind the lead by level (default 0.45) and
+pan (spread default 0.6), with added breathiness, halved belt,
+and offset vibrato. The learned renderer synthesizes the model
+once per line; harmony voices are pitch and expression variants
+of that one synthesis. Stems are returned beside the mix.
+
+### Harmony pitch accuracy
+
+Learned renderer stems, one sustained note per render, lead
+pitches 60, 64, 67, 69 in C major, all voices of each paradigm,
+vibrato and legato at 0, autocorrelation F0 (widened past 600 Hz
+for octave-up voices) over the middle of each note. Mean
+absolute error: fifth pedal 2.0 cents, diatonic sixth 3.5,
+contrary motion 3.6, quartal stack 4.3, diatonic third 4.6,
+chord tone 4.6, octave double 8.2. Largest single error 45.6
+cents (octave double above lead 69, target 81). 63 of 64 harmony
+notes measured; one stem segment read unvoiced to the estimator
+and is counted, not hidden. Two estimator designs were measured
+and rejected on the way: autocorrelation with a subharmonic guard
+octave-jumped down on bright voices, and harmonic-sum spectral
+scoring favored subharmonics. The plain autocorrelation estimator
+the repo already uses, widened in range, is what stands.
+
+### Consonance, and the control that proves the metric
+
+Over a C major scale lead, all voices: diatonic third, diatonic
+sixth, and octave double measure consonant fraction 1.0 and
+scale membership 1.0. Fifth pedal 0.625 consonant (tension
+against the pedal is the paradigm), contrary motion 0.625, chord
+tone 0.5 (seconds against non-chord lead notes), quartal stack
+0.0 (fourths against the lead count dissonant in the metric, as
+in two-voice counterpoint; stated in the module). Every
+paradigm's scale membership is 1.0, in major and in natural
+minor, pinned in tests. The negative control, the pre-V33 fixed
++4 semitone shift on the same lead, measures consonant fraction
+1.0 and scale membership 0.5. Interval consonance alone cannot
+tell the control from a paradigm; scale membership can. Both
+numbers are therefore reported wherever either appears.
+
+### Lead intelligibility with harmonies present
+
+Novel lines under harness conditions (pitch 60, 120 bpm, seed 7,
+faster-whisper base), default harmony level: lead alone 0.067 in
+this run, diatonic third one voice 0.082, diatonic third two
+voices 0.143, chord tone two voices 0.113. All under the
+pre-stated 0.25 target, beside V32's lead-alone 0.082. Harmonies
+cost intelligibility, two voices more than one, and the cost is
+on the record rather than tuned away.
+
+### Regression gate
+
+| quantity | V32 | V33 |
+|----------|-----|-----|
+| real voice held-out mean WER | 0.113 | 0.113 |
+| reference renderer mean WER | 1.167 | 1.238 |
+| learned renderer, harness texts | 0.205 | 0.205 |
+| learned renderer, novel lines | 0.082 | 0.082 |
+
+Lead-only renders follow the V32 path unchanged. The real
+voice and learned-renderer numbers are identical to V32's; the
+reference renderer number moved within its known instrument
+variance (1.167 in the standalone harness run, 1.238 in the
+full-suite run; V32 recorded the same spread, 1.286 then 1.167),
+still at the floor the tripwire asserts. The harness-text number still
+carries its disclosure: those clips are in the model's training
+corpus. The novel lines were never in training.
+
+### What remains UNPROVEN
+
+- Sung timbre as a listening judgment. Paradigms structure the
+  stack with measured pitch accuracy and consonance; whether it
+  sounds like singing is the owner's call, and there is still no
+  sung reference in the corpus.
+- Spanish quality: unchanged from V32 (0.928, English-trained
+  model). Harmony voices would harmonize an unintelligible lead.
+  It needs Spanish training material, not a paradigm.
+- Independent harmony phrasing: per-phoneme timing is
+  model-internal, so harmony voices share the lead's timing
+  exactly.
+- Calibration ratios and the 0.5 synthetic bar: unchanged. The
+  web stack and demo do not change in V33.
+
+### Suites at V33
+
+Python 316 passed with the ASR instrument and the voice model available (295 at V32; the increment is the 21 harmonic paradigm tests), 305 passed and 6 skipped without them. Web: v26 80/80, v27 31/31, v29 17/17, real-take 18/18, all unchanged. The web demo does not change in V33, so no demo deploy accompanies this version.

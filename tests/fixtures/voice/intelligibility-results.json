@@ -41,7 +41,7 @@
    "real_hypothesis": "These days the chicken leg is a rare dish.",
    "real_wer_normalized": 0.111,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "He's a... A... A...",
+   "rendered_hypothesis": "He's a... A... A... A... A...",
    "learned_wer": 0.111,
    "learned_hypothesis": "These days the chicken leg is a rare dish."
   },
@@ -95,8 +95,8 @@
    "real_wer": 0.0,
    "real_hypothesis": "four hours of steady work faced us.",
    "real_wer_normalized": 0.0,
-   "rendered_wer": 1.0,
-   "rendered_hypothesis": "4-0-0-0-0-0-0-0-0-0-0-0-0-0",
+   "rendered_wer": 1.857,
+   "rendered_hypothesis": "For all errrrrrrrrrrrrrrrrrrrrrrrrrrrrrr.. A T E E E E E E CHECh So",
    "learned_wer": 0.0,
    "learned_hypothesis": "Four hours of steady work faced us."
   },
@@ -107,7 +107,7 @@
    "real_hypothesis": "A large size in stockings is hard to sell.",
    "real_wer_normalized": 0.0,
    "rendered_wer": 1.0,
-   "rendered_hypothesis": "",
+   "rendered_hypothesis": "I do I do I do",
    "learned_wer": 0.0,
    "learned_hypothesis": "A large size in stockings is hard to sell."
   },
@@ -135,7 +135,7 @@
   }
  ],
  "real_mean_wer": 0.113,
- "rendered_mean_wer": 1.167,
+ "rendered_mean_wer": 1.238,
  "learned_mean_wer": 0.205,
  "learned_harness_note": "harness clips C1..C10, F1, F11 are in the voice model's training corpus; this number is not a held-out result. See novel_lines for the generalization measure.",
  "novel_lines": [
