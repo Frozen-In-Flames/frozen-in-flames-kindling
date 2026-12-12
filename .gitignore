@@ -11,3 +11,4 @@ build/
 *.flac
 .DS_Store
 .pytest_cache/
+!tests/fixtures/voice/takes/*.wav
